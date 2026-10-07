@@ -11,8 +11,6 @@ node_modules/
 /build
 
 # Environment variables (NEVER commit these)
-.env
-.env.local
 .env.development.local
 .env.test.local
 .env.production.local
@@ -30,7 +28,6 @@ yarn-error.log*
 Thumbs.db
 
 # Editor directories
-.vscode/
 .idea/
 
 # TypeScript
@@ -53,3 +50,4 @@ temp_interactive_push.bat
 /WEBSITE.mp4
 /public/WEBSITE.mp4
 /public/process-depth.gif
+config.bat
