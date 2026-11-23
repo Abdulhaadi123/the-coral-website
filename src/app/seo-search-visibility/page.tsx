@@ -87,7 +87,7 @@ export default function SeoSearchVisibilityPage() {
 
             {/* Heading */}
             <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-[48px] font-semibold text-white tracking-tight mb-6" style={{ lineHeight: '1.10' }}>
-              SEO built to help the right customers find, trust, and choose you
+              SEO Services Agency for Organic Growth
             </h1>
 
             {/* Description */}

@@ -26,7 +26,7 @@ export default function DevelopmentPage() {
 
           {/* Main Heading */}
           <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-[48px] font-semibold tracking-tight max-w-4xl mb-6" style={{ lineHeight: '1.10' }}>
-            Websites built to perform,{' '}
+            Web Development Agency for{' '}
             <span
               className="block w-fit mt-1"
               style={{
@@ -36,7 +36,7 @@ export default function DevelopmentPage() {
                 backgroundClip: 'text',
               }}
             >
-              scale and sell
+              Scalable Websites
             </span>
           </h1>
 

@@ -90,7 +90,7 @@ export default function PaidAdvertisingPage() {
 
             {/* Heading */}
             <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-[48px] font-semibold text-[#111827] mb-5" style={{ lineHeight: '1.10' }}>
-              Paid campaigns built to bring{' '}
+              Google Ads Management Agency for{' '}
               <span
                 className="block"
                 style={{
@@ -100,7 +100,7 @@ export default function PaidAdvertisingPage() {
                   backgroundClip: 'text',
                 }}
               >
-                better leads, not wasted clicks
+                Leads &amp; Sales
               </span>
             </h1>
 

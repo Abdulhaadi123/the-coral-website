@@ -84,14 +84,11 @@ export default function MarketingPage() {
             </span>
 
             <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-[48px] font-semibold tracking-tight mb-6 text-[#111827]" style={{ lineHeight: '1.10' }}>
-              <span className="block sm:whitespace-nowrap">Marketing that connects</span>
+              <span className="block sm:whitespace-nowrap">Digital Marketing Services</span>{' '}
               <span className="block mt-1">
-                <span className="text-[#598323]">visibility,</span>{' '}
-                <span className="text-[#84D450]">leads,</span>{' '}
-                <span className="text-[#00C0E8]">and</span>
-              </span>
-              <span className="block text-[#78B249]">
-                revenue
+                <span className="text-[#598323]">for</span>{' '}
+                <span className="text-[#84D450]">Business</span>{' '}
+                <span className="text-[#00C0E8]">Growth</span>
               </span>
             </h1>
 

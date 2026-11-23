@@ -25,9 +25,8 @@ export default function OptimisationPage() {
 
           {/* Main Heading */}
           <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-[48px] font-semibold tracking-tight max-w-4xl mb-8 text-[#111827]" style={{ lineHeight: '1.10' }}>
-            Website performance that{' '}
+            Landing Page Optimization Agency for{' '}
             <span className="block sm:inline">
-              turns{' '}
               <span
                 style={{
                   background: 'linear-gradient(90deg, #467923 0%, #A7F076 39.9%, #00C0E8 74.52%)',
@@ -36,7 +35,7 @@ export default function OptimisationPage() {
                   backgroundClip: 'text',
                 }}
               >
-                more traffic into customers
+                Higher Conversions
               </span>
             </span>
           </h1>

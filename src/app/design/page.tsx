@@ -35,9 +35,9 @@ export default function DesignPage() {
 
           {/* Main Heading */}
           <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-[48px] font-semibold tracking-tight max-w-4xl mb-8" style={{ lineHeight: '1.10' }}>
-            Design that looks sharp,{' '}
+            Creative Design Agency for{' '}
             <span className="text-gradient-figma">
-              feels natural, and supports action
+              Modern Brands
             </span>
           </h1>
 
