@@ -58,11 +58,17 @@ interface ShowcaseSectionProps {
    * built-in asset — they never need a cache-busting `?v=`.
    */
   videoUrl?: string | null;
+  /**
+   * A still frame of that uploaded video (Settings row "homepage_banner_poster", made in the
+   * admin when the video is uploaded). It is part of the page HTML, so visitors see the banner
+   * straight away instead of an empty strip while the video downloads.
+   */
+  posterUrl?: string | null;
 }
 
-export const ShowcaseSection: React.FC<ShowcaseSectionProps> = ({ videoUrl }) => {
+export const ShowcaseSection: React.FC<ShowcaseSectionProps> = ({ videoUrl, posterUrl }) => {
   // An uploaded video that cannot be played (file deleted, unsupported format, URL blocked)
-  // falls back to the built-in banner instead of leaving an empty black strip on the homepage.
+  // falls back to the built-in banner instead of leaving an empty strip on the homepage.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const activeUrl = videoUrl && videoUrl !== failedUrl ? videoUrl : null;
 
@@ -72,6 +78,7 @@ export const ShowcaseSection: React.FC<ShowcaseSectionProps> = ({ videoUrl }) =>
     <ShowcaseVideo
       key={activeUrl ?? 'default'}
       videoUrl={activeUrl}
+      posterUrl={activeUrl ? posterUrl ?? null : null}
       onSourceError={() => setFailedUrl(activeUrl)}
     />
   );
@@ -79,19 +86,25 @@ export const ShowcaseSection: React.FC<ShowcaseSectionProps> = ({ videoUrl }) =>
 
 interface ShowcaseVideoProps {
   videoUrl: string | null;
+  posterUrl: string | null;
   onSourceError: () => void;
 }
 
-const ShowcaseVideo: React.FC<ShowcaseVideoProps> = ({ videoUrl, onSourceError }) => {
+const ShowcaseVideo: React.FC<ShowcaseVideoProps> = ({ videoUrl, posterUrl, onSourceError }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isReady, setIsReady] = useState(false);
 
   /*
-   * The built-in banner shows its poster frame until the video arrives. An uploaded video has
-   * no poster — showing the built-in one would flash the previous banner before the new video —
-   * so it stays hidden (black strip) until it can play, then fades in.
+   * What the visitor sees while the video downloads:
+   *  - the built-in banner: its own poster frame;
+   *  - an uploaded video: a frame of that video, made in the admin at upload time;
+   *  - an uploaded video with no frame yet: a plain light strip (never black) that the video
+   *    fades into once it can play. The built-in poster is not used for it — it would flash the
+   *    previous banner before the new video.
    */
   const hasOverride = videoUrl !== null;
+  const poster = hasOverride ? (posterUrl ? assetUrl(posterUrl) : undefined) : POSTER_SRC;
+  const fadeIn = hasOverride && !poster;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -214,20 +227,20 @@ const ShowcaseVideo: React.FC<ShowcaseVideoProps> = ({ videoUrl, onSourceError }
   return (
     <section className="w-full my-6 overflow-hidden">
       <FadeIn direction="up">
-        <div className={`relative w-full aspect-[1643/294] overflow-hidden${hasOverride ? ' bg-black' : ''}`}>
+        <div className={`relative w-full aspect-[1643/294] overflow-hidden${hasOverride ? ' bg-gray-100' : ''}`}>
           <video
             ref={videoRef}
-            poster={hasOverride ? undefined : POSTER_SRC}
+            poster={poster}
             autoPlay
             loop
             muted
             playsInline
             preload={hasOverride ? 'auto' : 'none'}
-            onLoadedData={hasOverride ? () => setIsReady(true) : undefined}
-            onPlaying={hasOverride ? () => setIsReady(true) : undefined}
+            onLoadedData={fadeIn ? () => setIsReady(true) : undefined}
+            onPlaying={fadeIn ? () => setIsReady(true) : undefined}
             onError={hasOverride ? onSourceError : undefined}
             className={`w-full h-full object-cover object-center block${
-              hasOverride ? ` transition-opacity duration-700 ease-out ${isReady ? 'opacity-100' : 'opacity-0'}` : ''
+              fadeIn ? ` transition-opacity duration-700 ease-out ${isReady ? 'opacity-100' : 'opacity-0'}` : ''
             }`}
           />
         </div>

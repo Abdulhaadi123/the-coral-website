@@ -31,6 +31,12 @@ export const CACHE_TAGS = {
 /** Setting.key for the admin-replaceable homepage banner video (src/app/api/admin/homepage-video). */
 export const HOMEPAGE_VIDEO_SETTING_KEY = 'homepage_banner_video';
 
+/**
+ * Setting.key for the still frame shown while that video loads. It belongs to the uploaded
+ * video and is replaced or removed together with it (src/app/api/admin/homepage-video).
+ */
+export const HOMEPAGE_POSTER_SETTING_KEY = 'homepage_banner_poster';
+
 export const PUBLIC_DATA_REVALIDATE_SECONDS = 3600;
 
 /** A portfolio card: just what the grid and its video modal need. */
@@ -199,6 +205,20 @@ const readHomepageVideoUrl = unstable_cache(
 /** Admin-uploaded homepage banner video URL, or null to use the site's built-in default. */
 export async function getHomepageVideoUrl(): Promise<string | null> {
   return (await orNull(readHomepageVideoUrl, 'homepage banner video')) ?? null;
+}
+
+const readHomepageVideoPoster = unstable_cache(
+  async (): Promise<string | null> => {
+    const row = await prisma.setting.findUnique({ where: { key: HOMEPAGE_POSTER_SETTING_KEY } });
+    return row?.value || null;
+  },
+  ['public-homepage-video-poster'],
+  { tags: [CACHE_TAGS.homepageVideo], revalidate: PUBLIC_DATA_REVALIDATE_SECONDS }
+);
+
+/** Preview frame of the admin-uploaded banner video, or null when there is none (or no uploaded video). */
+export async function getHomepageVideoPoster(): Promise<string | null> {
+  return (await orNull(readHomepageVideoPoster, 'homepage banner video preview')) ?? null;
 }
 
 const readTeamMembers = unstable_cache(

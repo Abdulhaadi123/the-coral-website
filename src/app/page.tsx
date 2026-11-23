@@ -13,7 +13,7 @@ import JournalSection from '@/components/JournalSection';
 import WhyChooseUsSection from '@/components/WhyChooseUsSection';
 import FooterSection from '@/components/FooterSection';
 import { getPageSeo } from '@/lib/seo';
-import { getPartners, getTestimonials, getHomepageVideoUrl } from '@/lib/publicData';
+import { getPartners, getTestimonials, getHomepageVideoUrl, getHomepageVideoPoster } from '@/lib/publicData';
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await getPageSeo('/');
@@ -21,10 +21,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const [partners, testimonials, homepageVideoUrl] = await Promise.all([
+  const [partners, testimonials, homepageVideoUrl, homepageVideoPoster] = await Promise.all([
     getPartners(),
     getTestimonials(),
     getHomepageVideoUrl(),
+    getHomepageVideoPoster(),
   ]);
 
   return (
@@ -43,7 +44,7 @@ export default async function Home() {
       <HeroSection />
 
       {/* Showcase Video Section */}
-      <ShowcaseSection videoUrl={homepageVideoUrl} />
+      <ShowcaseSection videoUrl={homepageVideoUrl} posterUrl={homepageVideoPoster} />
 
       {/* What We Do Section */}
       <WhatWeDoSection />
