@@ -17,7 +17,7 @@ import {
   type AutomationSettings,
 } from '@/lib/automation/settings';
 import { claudeWritesInLastDay, logAutomation } from '@/lib/automation/log';
-import { isOwnImageUrl } from '@/lib/automation/importPosts';
+import { isOwnImageUrl } from '@/lib/automation/coverImage';
 import { connectorUrl } from '@/lib/automation/urls';
 
 export const dynamic = 'force-dynamic';

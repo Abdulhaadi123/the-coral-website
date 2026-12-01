@@ -44,6 +44,10 @@ const POST_PROPERTIES = {
   category: text('One of the blog categories from get_publishing_context.', FIELD_LIMITS.category),
   badge: text('Short label shown on the card. Defaults to the category.', FIELD_LIMITS.badge),
   subtitle: text('Optional line under the headline.', FIELD_LIMITS.subtitle),
+  coverImageUrl: text(
+    'Optional cover image: a direct https link to a JPEG, PNG, WebP or AVIF file that the user has the right to use. The website downloads it, converts it to WebP and keeps its own copy. The link must open for anyone without signing in; chat attachments, artifacts and editor or preview pages do not work. Best 1600x900 (16:9), at least 800 pixels wide. Leave it out if you do not have such a link. Never make one up.',
+    2000
+  ),
   schema: {
     description: 'Optional JSON-LD structured data: one schema.org object or a list of them, each with "@context": "https://schema.org" and "@type".',
     anyOf: [{ type: 'object' }, { type: 'array', items: { type: 'object' } }],
@@ -76,10 +80,12 @@ async function publishingContext() {
         ? 'Posts you ask to publish or schedule wait for a person to approve them. Nothing goes live without approval.'
         : settings.defaultCover
           ? 'Posts are published or scheduled directly, without approval.'
-          : 'Approval is off, but each post waits until a person adds its cover image.',
-    coverImages: settings.defaultCover
-      ? 'Posts get the default cover image; a person can change it.'
-      : 'You cannot send images. A person adds the cover image on the website.',
+          : 'Approval is off: posts with a cover image are published or scheduled directly; a post without one waits until a person adds it.',
+    coverImages: `You may send a cover as coverImageUrl (a direct https image link). If you send none, ${
+      settings.defaultCover
+        ? 'the post gets the default cover image, which a person can change.'
+        : 'a person adds the cover image on the website.'
+    }`,
     dailyLimit: { limit: settings.dailyLimit, usedInLast24Hours: used },
     now: now.toISOString(),
     nowInBusinessTimeZone: new Intl.DateTimeFormat('en-GB', {

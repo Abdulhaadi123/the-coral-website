@@ -23,7 +23,8 @@ const INSTRUCTIONS = `This connector publishes articles to The Coral Room's blog
 2. Call list_blog_posts before choosing topics, so nothing is repeated.
 3. Send finished articles with create_blog_post. Ask the user when to publish if they have not said.
 4. Report the returned status honestly. "pending" means a person still has to approve it on the website.
-5. Never invent facts, statistics, client names, awards or certifications about the business.`;
+5. A cover image is optional: send coverImageUrl only if you really have a direct link to an image the user may use.
+6. Never invent facts, statistics, client names, awards or certifications about the business.`;
 
 export interface McpHeaders {
   protocolVersion: string | null;

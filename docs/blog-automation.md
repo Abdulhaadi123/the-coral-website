@@ -10,7 +10,19 @@ and publishes it on time by itself.
 | Claude automation | Master switch, **off by default**. Off: the connector cannot read or write. Posts it had scheduled are paused. Switching on restores those whose time is still ahead; late ones stay paused. |
 | Approval required | **On by default.** Anything Claude asks to publish or schedule waits for a person. A change to an approved post goes back to review. |
 | Daily limit | Posts Claude may create or change in 24 hours (default 60). |
-| Default cover image | Given to incoming posts, which cannot carry images. Without one, a post waits until a person adds a cover. |
+| Default cover image | Given to an incoming post that arrives without its own cover. With no default, such a post waits until a person adds one. |
+
+## Cover images from Claude
+
+Optional. `create_blog_post` and `update_blog_post` accept `coverImageUrl`, a direct https link
+to a JPEG, PNG, WebP or AVIF file (800 px wide or more, 1600x900 is best). The website downloads
+it, re-encodes it as WebP under 550 KB and stores its own copy on S3. A link is needed: a file
+attached to a chat cannot be sent. If the cover cannot be used, nothing is saved and Claude is
+told why. With approval on, a new cover on an approved post sends it back to review.
+
+Because the server fetches an address chosen by someone else, `src/lib/automation/coverImage.ts`
+allows only https on port 443 to public addresses (checked inside the connection's own DNS
+lookup, and again on every redirect), with size, time and pixel limits. Keep those checks.
 
 Anyone with Blog access can review posts and import files. Only a Super Admin can change the
 controls, connect an app or disconnect it.

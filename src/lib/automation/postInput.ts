@@ -32,7 +32,7 @@ type TextKey = Exclude<keyof IncomingFields, 'contentHtml' | 'schemaJson' | 'slu
 const TEXT_KEYS: TextKey[] = ['title', 'subtitle', 'description', 'badge', 'category', 'metaTitle', 'metaDescription', 'focusKeyword'];
 
 /** Keys a caller may send that are handled elsewhere (publishing, identity) or are aliases. */
-const OTHER_KEYS = ['slug', 'contentHtml', 'schema', 'excerpt', 'action', 'publishAt', 'coverImage', 'id'];
+const OTHER_KEYS = ['slug', 'contentHtml', 'schema', 'excerpt', 'action', 'publishAt', 'coverImage', 'coverImageUrl', 'id'];
 
 const MIN_ARTICLE_TEXT = 200;
 

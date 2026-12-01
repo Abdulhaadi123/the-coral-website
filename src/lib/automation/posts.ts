@@ -14,6 +14,7 @@ import { HELD_REVIEW_STATES, parseZonedDateTime, postStatus, type PostStatus, ty
 import { parseIncomingPost, type IncomingFields } from './postInput';
 import { getAutomationSettings, type AutomationSettings } from './settings';
 import { claudeWritesInLastDay, logAutomation } from './log';
+import { ImageError, importCoverImage } from './coverImage';
 import { postPublicUrl, postReviewUrl } from './urls';
 
 export class AutomationError extends Error {
@@ -131,6 +132,30 @@ async function refreshPublicPages(slugs: string[]) {
   }
 }
 
+/** The cover link the caller sent, if any ("coverImage" is accepted as another name). */
+function readCoverLink(raw: Record<string, unknown>): string {
+  const value = raw.coverImageUrl ?? raw.coverImage;
+  if (value === undefined || value === null || value === '') return '';
+  if (typeof value !== 'string') throw new AutomationError('coverImageUrl must be a link (text).');
+  return value.trim();
+}
+
+/** Fetches and stores a cover. A cover that cannot be used stops the whole request, so nothing is half-saved. */
+async function takeCover(link: string, slug: string, warnings: string[]): Promise<string> {
+  try {
+    const cover = await importCoverImage(link, slug);
+    warnings.push(...cover.warnings);
+    return cover.url;
+  } catch (err) {
+    if (!(err instanceof ImageError)) throw err;
+    throw new AutomationError(
+      `The cover image could not be used: ${err.message} Nothing was saved. Send another coverImageUrl, or leave it out.`,
+      400,
+      'bad_cover'
+    );
+  }
+}
+
 export interface SubmissionResult {
   id: string;
   slug: string;
@@ -151,7 +176,7 @@ function describe(post: BlogPost, warnings: string[]): SubmissionResult {
     live: 'Published. It is live on the website now.',
     scheduled: `Scheduled. The website will publish it by itself at ${post.scheduledAt?.toISOString()}.`,
     pending: `Waiting for review. It is NOT published or scheduled yet. A person has to approve it${
-      post.image ? '' : ' and add a cover image'
+      post.image ? '' : ' and add a cover image (or send coverImageUrl with update_blog_post)'
     } in the website admin.`,
     draft: 'Saved as a draft. It is not published or scheduled.',
     rejected: 'Rejected by a reviewer. It is not published.',
@@ -201,7 +226,7 @@ export async function createFromClaude(raw: Record<string, unknown>, actor: Clau
   if (!parsed.ok) throw new AutomationError(parsed.errors.join(' '));
   const fields = parsed.fields as Required<Pick<IncomingFields, 'title' | 'slug' | 'description' | 'contentHtml'>> & IncomingFields;
   const warnings = [...parsed.warnings];
-  if (raw.coverImage !== undefined) warnings.push('coverImage is ignored: cover images are added on the website.');
+  const coverLink = readCoverLink(raw);
 
   const action = readAction(raw.action) ?? (raw.publishAt ? 'schedule' : 'draft');
   if (action !== 'schedule' && raw.publishAt) {
@@ -219,7 +244,8 @@ export async function createFromClaude(raw: Record<string, unknown>, actor: Clau
   }
 
   const category = (await matchCategory(fields.category, warnings)) ?? '';
-  const image = settings.defaultCover;
+  // Fetched last, once everything else about the request is known to be acceptable.
+  const image = coverLink ? await takeCover(coverLink, fields.slug, warnings) : settings.defaultCover;
 
   let post: BlogPost;
   try {
@@ -255,7 +281,7 @@ export async function createFromClaude(raw: Record<string, unknown>, actor: Clau
     action: 'create_post',
     postId: post.id,
     postSlug: post.slug,
-    detail: `Asked to ${action}; result: ${result.status}.`,
+    detail: `Asked to ${action}; result: ${result.status}.${coverLink ? ' Sent its own cover image.' : ''}`,
   });
   return result;
 }
@@ -300,7 +326,7 @@ export async function updateFromClaude(raw: Record<string, unknown>, actor: Clau
   if (!parsed.ok) throw new AutomationError(parsed.errors.join(' '));
   const fields = { ...parsed.fields };
   const warnings = [...parsed.warnings];
-  if (raw.coverImage !== undefined) warnings.push('coverImage is ignored: cover images are added on the website.');
+  const coverLink = readCoverLink(raw);
   if (fields.category !== undefined) fields.category = (await matchCategory(fields.category, warnings)) ?? '';
 
   if (fields.slug && (await slugTaken(fields.slug, post.id))) {
@@ -325,9 +351,13 @@ export async function updateFromClaude(raw: Record<string, unknown>, actor: Clau
 
   const changed = Object.keys(fields).some((k) => fields[k as keyof IncomingFields] !== (post as never)[k]);
   const timingChanged = raw.action !== undefined || raw.publishAt !== undefined;
-  if (!changed && !timingChanged) throw new AutomationError('Nothing to change: send at least one new value.');
+  if (!changed && !timingChanged && !coverLink) {
+    throw new AutomationError('Nothing to change: send at least one new value.');
+  }
 
-  const image = post.image || settings.defaultCover;
+  const image = coverLink
+    ? await takeCover(coverLink, fields.slug ?? post.slug, warnings)
+    : post.image || settings.defaultCover;
   const state = decideState(action, publishAt, settings, Boolean(image));
   if (state.reviewStatus === 'pending' && post.reviewStatus === 'approved' && !state.reviewNote) {
     state.reviewNote = REAPPROVAL_NOTE;
@@ -358,7 +388,7 @@ export async function updateFromClaude(raw: Record<string, unknown>, actor: Clau
     action: 'update_post',
     postId: updated.id,
     postSlug: updated.slug,
-    detail: `Changed ${Object.keys(fields).join(', ') || 'timing'}; result: ${result.status}.`,
+    detail: `Changed ${[...Object.keys(fields), ...(coverLink ? ['cover image'] : [])].join(', ') || 'timing'}; result: ${result.status}.`,
   });
   return result;
 }

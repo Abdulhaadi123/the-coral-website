@@ -4,11 +4,11 @@
  */
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/db';
-import { ASSET_BASE_URL, CDN_BASE_URL } from '@/lib/assets';
 import { parseZonedDateTime, type PublishAction } from '@/lib/blogRules';
 import { parseIncomingPost, type IncomingFields } from './postInput';
 import { AutomationError, blogCategories, matchCategory } from './posts';
 import { getAutomationSettings } from './settings';
+import { isOwnImageUrl } from './coverImage';
 import { logAutomation } from './log';
 
 export const MAX_IMPORT_POSTS = 100;
@@ -31,12 +31,6 @@ export interface ImportReport {
   rows: ImportRow[];
   valid: number;
   created: number;
-}
-
-/** A cover must already be one of the site's own images: nothing is fetched from elsewhere. */
-export function isOwnImageUrl(url: string): boolean {
-  if (/^\/images\/[\w\-./ %()]+$/.test(url) && !url.includes('..')) return true;
-  return [ASSET_BASE_URL, CDN_BASE_URL].some((base) => base && url.startsWith(`${base}/`));
 }
 
 interface Prepared {
