@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { GA_MEASUREMENT_ID, GTM_ID, META_PIXEL_ID } from '@/lib/tracking';
 
@@ -21,6 +22,9 @@ const INTERACTION_EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as
  */
 export default function TrackingTags() {
   const [enabled, setEnabled] = useState(false);
+  // The connector's sign-in screen carries one-time security values in its address, which
+  // must not be sent to Google or Meta.
+  const isSignInScreen = Boolean(usePathname()?.startsWith('/oauth'));
 
   useEffect(() => {
     let timer: number | undefined;
@@ -45,7 +49,7 @@ export default function TrackingTags() {
     return cleanup;
   }, []);
 
-  if (!enabled) return null;
+  if (!enabled || isSignInScreen) return null;
 
   return (
     <>

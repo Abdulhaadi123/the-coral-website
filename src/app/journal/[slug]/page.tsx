@@ -9,6 +9,9 @@ import FooterSection from '@/components/FooterSection';
 import { FadeIn } from '@/components/Animated';
 import { assetUrl } from '@/lib/assets';
 import { getPublishedBlogPostBySlug, getRelatedBlogPosts } from '@/lib/blog';
+import { wrapTables } from '@/lib/blogHtml';
+import { readJsonLd, serializeJsonLd } from '@/lib/jsonLd';
+import { SITE_URL } from '@/lib/site';
 import ShareButtons from './ShareButtons';
 
 export const revalidate = 60;
@@ -17,12 +20,16 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const post = await getPublishedBlogPostBySlug(params.slug);
   if (!post) return {};
 
+  // A post's own search title and description win; otherwise they come from the post itself.
+  const description = post.metaDescription || post.description;
   return {
-    title: `${post.title} | The Coral Room Journal`,
-    description: post.description,
+    title: post.metaTitle || `${post.title} | The Coral Room Journal`,
+    description,
+    // One official address per article, however it was reached (/blog/…, with or without www).
+    alternates: { canonical: `${SITE_URL}/journal/${post.slug}` },
     openGraph: {
-      title: post.title,
-      description: post.description,
+      title: post.metaTitle || post.title,
+      description,
       images: post.image ? [{ url: assetUrl(post.image) }] : undefined,
     },
   };
@@ -40,6 +47,11 @@ export default async function BlogDetailPage({ params }: { params: { slug: strin
 
   return (
     <main className="min-h-screen bg-white flex flex-col justify-between">
+      {/* Structured data for search engines, when the post has it */}
+      {readJsonLd(post.schemaJson).map((item, index) => (
+        <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(item) }} />
+      ))}
+
       {/* Top Navbar */}
       <Header />
 
@@ -104,7 +116,7 @@ export default async function BlogDetailPage({ params }: { params: { slug: strin
           <div className="lg:col-span-8">
             <div
               className="journal-prose"
-              dangerouslySetInnerHTML={{ __html: post.contentHtml }}
+              dangerouslySetInnerHTML={{ __html: wrapTables(post.contentHtml) }}
             />
           </div>
 

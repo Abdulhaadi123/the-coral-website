@@ -27,8 +27,10 @@ import {
   Redo2,
   Palette,
   RemoveFormatting,
+  Table as TableIcon,
 } from 'lucide-react';
 import { uploadAdminFile } from '@/lib/uploadClient';
+import { insertTable, tableActions, TABLE_EXTENSIONS } from '@/components/admin/editorTable';
 
 const TextStyleColor = Mark.create({
   name: 'textColor',
@@ -95,10 +97,13 @@ export default function RichTextEditor({
   placeholder,
   allowImages = false,
   imageFolder = 'coral-room',
+  articleBlocks = false,
 }: {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
+  /** Blog articles: tables and a third heading level. */
+  articleBlocks?: boolean;
   /** Adds an "insert image" toolbar button (off by default — blog posts use a
    * separate cover-image field, so this is only turned on for content that
    * genuinely needs inline images, e.g. email campaigns). */
@@ -127,8 +132,9 @@ export default function RichTextEditor({
     immediatelyRender: false,
     extensions: [
       StarterKit.configure({
-        heading: { levels: [2, 3] },
+        heading: { levels: articleBlocks ? [2, 3, 4] : [2, 3] },
       }),
+      ...(articleBlocks ? TABLE_EXTENSIONS : []),
       Underline,
       TextStyleColor,
       Link.configure({
@@ -264,6 +270,28 @@ export default function RichTextEditor({
         <ToolbarButton title="Remove Link" disabled={!editor.isActive('link')} onClick={() => editor.chain().focus().unsetLink().run()}>
           <Link2Off className="w-4 h-4" />
         </ToolbarButton>
+
+        {articleBlocks && (
+          <>
+            <ToolbarButton title="Insert Table" disabled={editor.isActive('table')} onClick={() => insertTable(editor)}>
+              <TableIcon className="w-4 h-4" />
+            </ToolbarButton>
+            {editor.isActive('table') &&
+              (
+                [
+                  ['+ Row', 'Add a row below', tableActions.addRow],
+                  ['+ Column', 'Add a column to the right', tableActions.addColumn],
+                  ['− Row', 'Delete this row', tableActions.removeRow],
+                  ['− Column', 'Delete this column', tableActions.removeColumn],
+                  ['Delete table', 'Delete the whole table', tableActions.remove],
+                ] as const
+              ).map(([label, title, action]) => (
+                <ToolbarButton key={label} title={title} onClick={() => action(editor)}>
+                  <span className="block text-[11px] font-bold leading-4 whitespace-nowrap">{label}</span>
+                </ToolbarButton>
+              ))}
+          </>
+        )}
 
         {allowImages && (
           <>

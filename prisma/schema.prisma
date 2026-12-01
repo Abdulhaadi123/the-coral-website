@@ -151,8 +151,107 @@ model BlogPost {
   order       Int      @default(0)
   publishedAt DateTime @default(now())
   scheduledAt DateTime?
+
+  // Search-engine fields. Empty = the page falls back to title / description.
+  metaTitle       String @default("")
+  metaDescription String @default("")
+  focusKeyword    String @default("")
+  // JSON-LD structured data as normalised JSON text (an array of objects). "" = none.
+  schemaJson      String @default("")
+
+  // Who created the post: "manual" | "claude" | "import".
+  source             String @default("manual")
+  automationClientId String @default("")
+  // Set when a person takes a live post offline: from then on the connector cannot change it,
+  // so it can never put back something that was deliberately taken down.
+  connectorLocked    Boolean @default(false)
+
+  // Human review: "none" | "pending" | "approved" | "rejected" | "paused".
+  // A pending, rejected or paused post is ALWAYS published=false with scheduledAt=null,
+  // so neither the public site nor the scheduler can ever put it live.
+  reviewStatus    String    @default("none")
+  requestedAction String    @default("") // "publish" | "schedule": what approving should do
+  requestedAt     DateTime? // the publish time that was asked for
+  reviewNote      String    @default("") // why it was rejected, or why it is waiting
+  reviewedBy      String    @default("")
+  reviewedAt      DateTime?
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([reviewStatus])
+  @@index([source])
+}
+
+// ── Blog automation: the Claude connector ──────────────────────────────────
+
+/// An app that registered itself to connect (OAuth Dynamic Client Registration).
+model AutomationClient {
+  id           String            @id // the OAuth client_id
+  name         String
+  redirectUris String[]
+  createdAt    DateTime          @default(now())
+  grants       AutomationGrant[]
+}
+
+/// One connection a Super Admin approved. Revoking it stops every token it issued.
+model AutomationGrant {
+  id         String            @id @default(uuid())
+  clientId   String
+  client     AutomationClient  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  adminId    String
+  scope      String
+  resource   String
+  createdAt  DateTime          @default(now())
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  revokedBy  String            @default("")
+  tokens     AutomationToken[]
+
+  @@index([clientId])
+}
+
+/// Short-lived, single-use authorisation codes. Only a hash is stored.
+model AutomationAuthCode {
+  codeHash      String    @id
+  clientId      String
+  adminId       String
+  redirectUri   String
+  codeChallenge String
+  scope         String
+  resource      String
+  expiresAt     DateTime
+  usedAt        DateTime?
+  grantId       String    @default("")
+  createdAt     DateTime  @default(now())
+}
+
+/// Access and refresh tokens. Only a hash is stored, so a database leak exposes no usable token.
+model AutomationToken {
+  tokenHash String          @id
+  grantId   String
+  grant     AutomationGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  kind      String // "access" | "refresh"
+  expiresAt DateTime
+  usedAt    DateTime? // set when a refresh token is rotated
+  createdAt DateTime        @default(now())
+
+  @@index([grantId])
+}
+
+/// Audit trail: what the connector did, and what admins did to its work and settings.
+model AutomationLog {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  actorType String // "claude" | "admin" | "system"
+  actor     String   @default("")
+  action    String
+  postId    String   @default("")
+  postSlug  String   @default("")
+  ok        Boolean  @default(true)
+  detail    String   @default("")
+
+  @@index([createdAt])
 }
 
 model PageSeo {

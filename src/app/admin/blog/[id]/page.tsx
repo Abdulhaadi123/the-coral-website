@@ -12,11 +12,16 @@ import {
   Trash2,
   Calendar,
   Clock,
+  ClipboardCheck,
 } from 'lucide-react';
 import { adminAssetUrl } from '@/lib/adminAssets';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 import { CategorySelect } from '@/components/admin/CategorySelect';
 import { uploadAdminFile, UploadTooLargeError } from '@/lib/uploadClient';
+import SeoFields, { EMPTY_SEO } from '@/components/admin/SeoFields';
+import { SourceBadge, StatusBadge } from '@/components/admin/PostBadges';
+import { HELD_REVIEW_STATES, type PostStatus } from '@/lib/blogRules';
+import { formatJsonLd, parseJsonLd } from '@/lib/jsonLd';
 
 type PublishMode = 'publish' | 'schedule' | 'draft';
 
@@ -35,6 +40,10 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
   const [scheduledAt, setScheduledAt] = useState('');
   const [image, setImage] = useState('');
   const [contentHtml, setContentHtml] = useState('');
+  const [seo, setSeo] = useState(EMPTY_SEO);
+  const [review, setReview] = useState({ status: 'none', note: '', source: 'manual' });
+  // A post waiting for review is edited and saved here, but only goes out through "Approve".
+  const held = HELD_REVIEW_STATES.includes(review.status);
 
   // True when the post was visible to visitors as loaded — saving it as a draft or scheduling it
   // would take it offline, which deserves a confirmation.
@@ -66,6 +75,13 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
           setOrder(String(p.order ?? 0));
           setImage(p.image || '');
           setContentHtml(p.contentHtml || '');
+          setSeo({
+            metaTitle: p.metaTitle || '',
+            metaDescription: p.metaDescription || '',
+            focusKeyword: p.focusKeyword || '',
+            schema: formatJsonLd(p.schemaJson || ''),
+          });
+          setReview({ status: p.reviewStatus || 'none', note: p.reviewNote || '', source: p.source || 'manual' });
           setWasLive(Boolean(p.published || (p.scheduledAt && new Date(p.scheduledAt) <= new Date())));
 
           if (p.scheduledAt && !p.published && new Date(p.scheduledAt) > new Date()) {
@@ -113,7 +129,17 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (publishMode === 'schedule') {
+    const schemaCheck = parseJsonLd(seo.schema);
+    if (!schemaCheck.ok) {
+      setError(schemaCheck.error);
+      return;
+    }
+    if (!held && publishMode !== 'draft' && !image) {
+      setError('Add a cover image before publishing or scheduling this post.');
+      return;
+    }
+
+    if (!held && publishMode === 'schedule') {
       if (!scheduledAt) {
         setError('Please select a date and time to schedule this post.');
         return;
@@ -125,7 +151,7 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
       }
     }
 
-    if (wasLive && publishMode !== 'publish') {
+    if (!held && wasLive && publishMode !== 'publish') {
       const outcome = publishMode === 'schedule' ? 'unpublished until the scheduled time' : 'unpublished and kept as a draft';
       if (!confirm(`This post is live right now. Saving will take it offline — it will be ${outcome}. Continue?`)) return;
     }
@@ -146,8 +172,13 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
           category,
           image,
           contentHtml,
-          published: publishMode === 'publish',
-          scheduledAt: publishMode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
+          ...seo,
+          ...(held
+            ? {}
+            : {
+                published: publishMode === 'publish',
+                scheduledAt: publishMode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
+              }),
           order: Number(order) || 0,
         }),
       });
@@ -155,7 +186,7 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to update post');
 
-      router.push('/admin/blog');
+      router.push(held ? `/admin/blog/${id}/preview` : '/admin/blog');
       router.refresh();
     } catch (err: any) {
       console.error(err);
@@ -233,6 +264,27 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
               Upload anyway
             </button>
           )}
+        </div>
+      )}
+
+      {held && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-orange-50 border border-orange-200 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2">
+              <StatusBadge status={review.status as PostStatus} />
+              <SourceBadge source={review.source} />
+            </div>
+            <p className="text-sm text-orange-900 mt-1.5">
+              Saving keeps this post in review. To publish or schedule it, save your changes, then approve it.
+            </p>
+            {review.note && <p className="text-xs text-orange-800 mt-1 break-words">{review.note}</p>}
+          </div>
+          <Link
+            href={`/admin/blog/${id}/preview`}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold bg-[#111827] text-white shrink-0"
+          >
+            <ClipboardCheck className="w-3.5 h-3.5" /> Review &amp; approve
+          </Link>
         </div>
       )}
 
@@ -378,6 +430,7 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
               )}
             </div>
 
+            {!held && (
             <div className="bg-white p-6 rounded-3xl border border-gray-200/80 shadow-sm flex flex-col gap-4">
               <h2 className="text-sm font-bold text-[#111827]">Publishing &amp; Schedule</h2>
 
@@ -454,6 +507,7 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
                 </label>
               </div>
             </div>
+            )}
 
             <button
               type="submit"
@@ -470,6 +524,11 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Saving Changes...</span>
+                </>
+              ) : held ? (
+                <>
+                  <Check className="w-4 h-4" />
+                  <span>Save Changes (stays in review)</span>
                 </>
               ) : (
                 <>
@@ -498,8 +557,10 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
               Use the toolbar to format text — bold, italic, headings, lists, links — exactly as it will appear on the live page.
             </p>
           </div>
-          <RichTextEditor value={contentHtml} onChange={setContentHtml} />
+          <RichTextEditor value={contentHtml} onChange={setContentHtml} articleBlocks />
         </div>
+
+        <SeoFields values={seo} onChange={setSeo} title={title} description={description} slug={slug} />
       </form>
     </div>
   );

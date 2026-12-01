@@ -4,11 +4,14 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   Plus, Search, Edit2, Trash2, Eye, Loader2, Newspaper,
-  Check, X as XIcon, Clock, Calendar,
+  Check, X as XIcon, Clock, Calendar, AlertCircle, RefreshCw, ImageOff,
 } from 'lucide-react';
 import { adminAssetUrl } from '@/lib/adminAssets';
 import { BulkActionBar, BulkActionButton, SelectCheckbox } from '@/components/admin/BulkActionBar';
 import { useCategories } from '@/lib/useCategories';
+import BlogTabs from '@/components/admin/BlogTabs';
+import { SourceBadge, StatusBadge, statusStyle } from '@/components/admin/PostBadges';
+import { HELD_REVIEW_STATES, postStatus } from '@/lib/blogRules';
 
 function formatDate(iso: string) {
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso));
@@ -24,6 +27,11 @@ function formatDateTime(iso: string) {
   }).format(new Date(iso));
 }
 
+/** Waiting for a person: pending review, rejected or paused. */
+function isHeldPost(p: { reviewStatus?: string }): boolean {
+  return HELD_REVIEW_STATES.includes(p.reviewStatus ?? 'none');
+}
+
 /** A post waiting for its scheduled time — not live yet. */
 function isScheduledPost(p: { published: boolean; scheduledAt?: string | null }): boolean {
   return !p.published && !!p.scheduledAt && new Date(p.scheduledAt) > new Date();
@@ -34,7 +42,8 @@ export default function AdminBlogPage() {
   const [posts, setPosts] = useState<any[]>([]);
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PUBLISHED' | 'SCHEDULED' | 'DRAFT'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PUBLISHED' | 'SCHEDULED' | 'DRAFT' | 'REVIEW'>('ALL');
+  const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -43,11 +52,17 @@ export default function AdminBlogPage() {
 
   const fetchPosts = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const res = await fetch('/api/admin/blog');
-      const data = await res.json();
-      if (data.success) setPosts(data.posts);
-    } catch (e) { console.error(e); } finally { setLoading(false); }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.error || `The server answered with error ${res.status}.`);
+      setPosts(data.posts);
+    } catch (e: any) {
+      // Say that loading failed: an empty list would read as "the posts are gone".
+      console.error(e);
+      setLoadError(e?.message || 'Could not reach the server.');
+    } finally { setLoading(false); }
   };
 
   useEffect(() => { fetchPosts(); }, []);
@@ -88,7 +103,8 @@ export default function AdminBlogPage() {
     let mst = true;
     if (statusFilter === 'PUBLISHED') mst = p.published;
     else if (statusFilter === 'SCHEDULED') mst = isSched;
-    else if (statusFilter === 'DRAFT') mst = !p.published && !isSched;
+    else if (statusFilter === 'DRAFT') mst = !p.published && !isSched && !isHeldPost(p);
+    else if (statusFilter === 'REVIEW') mst = isHeldPost(p);
     return ms && mc && mst;
   });
 
@@ -136,9 +152,16 @@ export default function AdminBlogPage() {
   };
 
   const bulkSetPublished = async (published: boolean) => {
+    // Posts waiting for review only go out through "Approve", and nothing goes out without a cover.
+    const chosen = posts.filter(p => selected.has(p.id));
+    const blocked = published ? chosen.filter(p => isHeldPost(p) || !p.image) : [];
+    const ids = chosen.filter(p => !blocked.includes(p)).map(p => p.id);
+    const blockedNote = blocked.length
+      ? `${blocked.length} post(s) were left as they are: they need review (see Automation) or a cover image.`
+      : '';
+    if (ids.length === 0) { alert(blockedNote || 'Nothing to update.'); return; }
     setBulkBusy(true);
     try {
-      const ids = Array.from(selected);
       const results = await Promise.all(ids.map(id =>
         fetch(`/api/admin/blog/${id}`, {
           method: 'PUT',
@@ -149,7 +172,8 @@ export default function AdminBlogPage() {
       const failed = results.filter(r => !r.ok).length;
       await fetchPosts();
       clearSelection();
-      if (failed > 0) alert(`${failed} post(s) failed to update.`);
+      const notes = [failed > 0 ? `${failed} post(s) failed to update.` : '', blockedNote].filter(Boolean);
+      if (notes.length) alert(notes.join('\n'));
     } catch (e) {
       alert('Error updating selected posts');
     } finally {
@@ -163,7 +187,7 @@ export default function AdminBlogPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#111827]">Blog Posts</h1>
-          <p className="text-sm text-gray-500 mt-1">{posts.length} posts in database</p>
+          <p className="text-sm text-gray-500 mt-1">{loading || loadError ? 'Journal posts' : `${posts.length} posts in database`}</p>
         </div>
         <Link
           href="/admin/blog/new"
@@ -173,6 +197,8 @@ export default function AdminBlogPage() {
           <Plus className="w-4 h-4" /><span>Add Post</span>
         </Link>
       </div>
+
+      <BlogTabs />
 
       {/* Search + Filter */}
       <div className="flex flex-col gap-3">
@@ -197,8 +223,9 @@ export default function AdminBlogPage() {
               {
                 id: 'DRAFT',
                 label: 'Drafts',
-                count: posts.filter(p => !p.published && !isScheduledPost(p)).length,
+                count: posts.filter(p => !p.published && !isScheduledPost(p) && !isHeldPost(p)).length,
               },
+              { id: 'REVIEW', label: 'Review', count: posts.filter(isHeldPost).length },
             ] as const
           ).map(tab => {
             const active = statusFilter === tab.id;
@@ -214,6 +241,8 @@ export default function AdminBlogPage() {
                       ? 'bg-green-700 text-white shadow-xs'
                       : tab.id === 'DRAFT'
                       ? 'bg-amber-600 text-white shadow-xs'
+                      : tab.id === 'REVIEW'
+                      ? 'bg-orange-600 text-white shadow-xs'
                       : 'bg-[#111827] text-white shadow-xs'
                     : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50'
                 }`}
@@ -261,6 +290,15 @@ export default function AdminBlogPage() {
           <Loader2 className="w-7 h-7 text-[#78B249] animate-spin" />
           <p className="text-sm text-gray-500">Loading posts...</p>
         </div>
+      ) : loadError ? (
+        <div role="alert" className="bg-white rounded-3xl border border-red-200 shadow-sm py-20 px-6 flex flex-col items-center gap-3 text-center">
+          <AlertCircle className="w-8 h-8 text-red-500" />
+          <p className="text-sm font-bold text-[#111827]">The posts could not be loaded</p>
+          <p className="text-xs text-gray-500">{loadError}</p>
+          <button onClick={fetchPosts} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#467923] hover:underline cursor-pointer">
+            <RefreshCw className="w-3.5 h-3.5" /> Try again
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white rounded-3xl border border-gray-200 shadow-sm py-24 flex flex-col items-center gap-3">
           <Newspaper className="w-10 h-10 text-gray-300" />
@@ -275,8 +313,12 @@ export default function AdminBlogPage() {
               <div key={p.id} className={`bg-white rounded-2xl border shadow-sm p-4 flex gap-3.5 items-center transition-colors ${selected.has(p.id) ? 'border-[#78B249] ring-1 ring-[#78B249]/30' : 'border-gray-200'}`}>
                 <SelectCheckbox checked={selected.has(p.id)} onChange={() => toggleOne(p.id)} label={`Select ${p.title}`} />
                 <div className="w-16 h-14 rounded-xl overflow-hidden bg-gray-100 shrink-0 border border-gray-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={adminAssetUrl(p.image)} alt={p.title} className="w-full h-full object-cover" />
+                  {p.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={adminAssetUrl(p.image)} alt={p.title} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="w-full h-full flex items-center justify-center" title="No cover image"><ImageOff className="w-4 h-4 text-gray-400" /></span>
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-[#111827] text-sm truncate">{p.title}</p>
@@ -285,7 +327,10 @@ export default function AdminBlogPage() {
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-700 whitespace-nowrap">
                       {p.badge || p.category}
                     </span>
-                    {isScheduledPost(p) ? (
+                    <SourceBadge source={p.source} />
+                    {isHeldPost(p) ? (
+                      <StatusBadge status={postStatus(p)} />
+                    ) : isScheduledPost(p) ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold whitespace-nowrap bg-purple-50 text-purple-700 border border-purple-200">
                         <Clock className="w-3 h-3 text-purple-600" />
                         Scheduled: {formatDateTime(p.scheduledAt)}
@@ -297,7 +342,7 @@ export default function AdminBlogPage() {
                     )}
                   </div>
                   <div className="mt-3 flex gap-2 pt-2.5 border-t border-gray-100">
-                    <Link href={`/journal/${p.slug}`} target="_blank"
+                    <Link href={postStatus(p) === 'live' ? `/journal/${p.slug}` : `/admin/blog/${p.id}/preview`} target={postStatus(p) === 'live' ? '_blank' : undefined}
                       className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-semibold text-gray-600 bg-gray-50 hover:bg-gray-100 border border-gray-200">
                       <Eye className="w-3.5 h-3.5" /> View
                     </Link>
@@ -342,14 +387,21 @@ export default function AdminBlogPage() {
 
                       <td className="py-3.5 px-6 align-middle">
                         <div className="w-14 h-11 rounded-lg overflow-hidden bg-gray-100 border border-gray-200 shrink-0">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={adminAssetUrl(p.image)} alt={p.title} className="w-full h-full object-cover" />
+                          {p.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={adminAssetUrl(p.image)} alt={p.title} className="w-full h-full object-cover" />
+                          ) : (
+                            <span className="w-full h-full flex items-center justify-center" title="No cover image"><ImageOff className="w-4 h-4 text-gray-400" /></span>
+                          )}
                         </div>
                       </td>
 
                       <td className="py-3.5 px-6 align-middle">
                         <div className="font-bold text-[#111827] text-sm truncate">{p.title}</div>
-                        <div className="text-[11px] text-gray-400 font-mono mt-0.5 truncate">/journal/{p.slug}</div>
+                        <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                          <SourceBadge source={p.source} />
+                          <span className="text-[11px] text-gray-400 font-mono truncate">/journal/{p.slug}</span>
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-6 align-middle">
@@ -372,6 +424,12 @@ export default function AdminBlogPage() {
                       </td>
 
                       <td className="py-3.5 px-6 align-middle">
+                        {isHeldPost(p) ? (
+                          <Link href={`/admin/blog/${p.id}/preview`} title="Open to review"
+                            className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border whitespace-nowrap hover:brightness-95 ${statusStyle(postStatus(p)).className}`}>
+                            {statusStyle(postStatus(p)).label}
+                          </Link>
+                        ) : (
                         <button
                           onClick={() => togglePublished(p)}
                           disabled={togglingId === p.id}
@@ -401,11 +459,13 @@ export default function AdminBlogPage() {
                           )}
                           {isScheduled ? 'Scheduled' : p.published ? 'Published' : 'Draft'}
                         </button>
+                        )}
                       </td>
 
                     <td className="py-3.5 px-6 align-middle text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <Link href={`/journal/${p.slug}`} target="_blank" title="View on live website"
+                        <Link href={postStatus(p) === 'live' ? `/journal/${p.slug}` : `/admin/blog/${p.id}/preview`} target={postStatus(p) === 'live' ? '_blank' : undefined}
+                          title={postStatus(p) === 'live' ? 'View on live website' : 'Preview'}
                           className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
                           <Eye className="w-4 h-4" />
                         </Link>

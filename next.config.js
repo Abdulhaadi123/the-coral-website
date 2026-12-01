@@ -37,13 +37,37 @@ const nextConfig = {
   // a file in public/ that is replaced must be given a NEW NAME — the video files
   // already follow this (showcase-desktop-v1.mp4).
   async headers() {
+    // The connector's "Allow this app?" screen must never be shown inside another site's frame
+    // (a hidden frame could trick someone into clicking Allow).
+    const consentScreen = {
+      source: '/oauth/:path*',
+      headers: [
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+        // "same-origin", not "no-referrer": the latter would blank the Origin header that the
+        // Allow button's cross-site request check relies on.
+        { key: 'Referrer-Policy', value: 'same-origin' },
+      ],
+    };
     // Production only, so replacing a file while developing still shows up on refresh.
-    if (process.env.NODE_ENV !== 'production') return [];
+    if (process.env.NODE_ENV !== 'production') return [consentScreen];
     const immutable = [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }];
     return [
+      consentScreen,
       { source: '/videos/:path*', headers: immutable },
       { source: '/images/:path*', headers: immutable },
       { source: '/process-depth.webp', headers: immutable },
+    ];
+  },
+  // Where Claude looks to find out how to sign in to the blog connector (RFC 9728 / RFC 8414).
+  async rewrites() {
+    const resource = '/api/oauth/metadata/resource';
+    const server = '/api/oauth/metadata/server';
+    return [
+      { source: '/.well-known/oauth-protected-resource', destination: resource },
+      { source: '/.well-known/oauth-protected-resource/:path*', destination: resource },
+      { source: '/.well-known/oauth-authorization-server', destination: server },
+      { source: '/.well-known/oauth-authorization-server/:path*', destination: server },
     ];
   },
   images: {

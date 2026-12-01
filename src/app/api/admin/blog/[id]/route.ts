@@ -3,6 +3,9 @@ import prisma from '@/lib/db';
 import { checkAccess, getCurrentAdmin } from '@/lib/access';
 import { hasPermission } from '@/lib/permissions';
 import { parseScheduledAt, revalidateBlog } from '@/lib/blogPublishing';
+import { HELD_REVIEW_STATES, postStatus } from '@/lib/blogRules';
+import { sanitizeArticleHtml } from '@/lib/blogHtml';
+import { readSeoFields } from '@/lib/blogAdminFields';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,10 +44,11 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
     const data = await req.json();
 
-    // SEO access covers a post's title and description only (that's all the SEO
-    // screen sends) — never its content, slug, publish state or anything else.
+    // SEO access covers a post's search fields only: title, description and the meta
+    // fields — never its content, slug, publish state or anything else.
     if (!canManageBlog) {
-      const outOfScope = Object.keys(data).filter((key) => key !== 'title' && key !== 'description');
+      const allowed = ['title', 'description', 'metaTitle', 'metaDescription', 'focusKeyword'];
+      const outOfScope = Object.keys(data).filter((key) => !allowed.includes(key));
       if (outOfScope.length > 0) {
         return NextResponse.json(
           { error: "SEO access only allows editing a post's title and description." },
@@ -52,6 +56,9 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         );
       }
     }
+
+    const seo = readSeoFields(data);
+    if (!seo.ok) return NextResponse.json({ error: seo.error }, { status: 400 });
 
     const {
       title,
@@ -110,6 +117,19 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       finalScheduledAt = null;
     }
 
+    const goingOut = finalPublished === true || Boolean(finalScheduledAt);
+    // A post waiting for review (or rejected, or paused) only goes out through "Approve",
+    // so it cannot slip through a publish button or a bulk action.
+    if (goingOut && HELD_REVIEW_STATES.includes(existingPost.reviewStatus)) {
+      return NextResponse.json(
+        { error: 'This post is waiting for review. Open it and use "Approve" to publish or schedule it.', code: 'needs_review' },
+        { status: 409 }
+      );
+    }
+    if (goingOut && !(image || existingPost.image)) {
+      return NextResponse.json({ error: 'Add a cover image before publishing or scheduling this post.' }, { status: 400 });
+    }
+
     // Publishing a post that was scheduled ("publish now") leaves its publish date in the future;
     // a live post is dated no later than the moment it went live.
     if (finalPublished ?? existingPost.published) {
@@ -117,9 +137,18 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       if (candidate.getTime() > Date.now()) finalPublishedAt = new Date();
     }
 
+    // A person taking a live post offline also takes it out of the connector's hands.
+    const after = {
+      published: finalPublished ?? existingPost.published,
+      scheduledAt: finalScheduledAt === undefined ? existingPost.scheduledAt : finalScheduledAt,
+      reviewStatus: existingPost.reviewStatus,
+    };
+    const takenOffline = postStatus(existingPost) === 'live' && postStatus(after) !== 'live';
+
     const updated = await prisma.blogPost.update({
       where: { id: params.id },
       data: {
+        ...(takenOffline && { connectorLocked: true }),
         ...(title && { title: title.trim() }),
         ...(slug && { slug: slug.trim().toLowerCase() }),
         subtitle: subtitle !== undefined ? subtitle.trim() : existingPost.subtitle,
@@ -127,7 +156,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
         badge: badge !== undefined ? badge.trim() : existingPost.badge,
         category: category !== undefined ? category.trim() : existingPost.category,
         ...(image && { image: image.trim() }),
-        ...(contentHtml !== undefined && { contentHtml }),
+        ...(contentHtml !== undefined && { contentHtml: sanitizeArticleHtml(String(contentHtml)) }),
+        ...seo.columns,
         ...(featured !== undefined && { featured: Boolean(featured) }),
         ...(finalPublished !== undefined && { published: finalPublished }),
         ...(finalScheduledAt !== undefined && { scheduledAt: finalScheduledAt }),

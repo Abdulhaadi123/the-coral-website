@@ -16,6 +16,8 @@ import { adminAssetUrl } from '@/lib/adminAssets';
 import RichTextEditor from '@/components/admin/RichTextEditor';
 import { CategorySelect } from '@/components/admin/CategorySelect';
 import { uploadAdminFile, UploadTooLargeError } from '@/lib/uploadClient';
+import SeoFields, { EMPTY_SEO } from '@/components/admin/SeoFields';
+import { parseJsonLd } from '@/lib/jsonLd';
 
 type PublishMode = 'publish' | 'schedule' | 'draft';
 
@@ -34,6 +36,7 @@ export default function CreateBlogPostPage() {
   const [scheduledAt, setScheduledAt] = useState('');
   const [image, setImage] = useState('');
   const [contentHtml, setContentHtml] = useState('');
+  const [seo, setSeo] = useState(EMPTY_SEO);
 
   const [uploadingCover, setUploadingCover] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -91,6 +94,12 @@ export default function CreateBlogPostPage() {
       }
     }
 
+    const schemaCheck = parseJsonLd(seo.schema);
+    if (!schemaCheck.ok) {
+      setError(schemaCheck.error);
+      return;
+    }
+
     setSaving(true);
     setError('');
 
@@ -107,6 +116,7 @@ export default function CreateBlogPostPage() {
           category,
           image,
           contentHtml,
+          ...seo,
           published: publishMode === 'publish',
           scheduledAt: publishMode === 'schedule' ? new Date(scheduledAt).toISOString() : null,
           order: Number(order) || 0,
@@ -439,8 +449,10 @@ export default function CreateBlogPostPage() {
               Use the toolbar to format text — bold, italic, headings, lists, links — exactly as it will appear on the live page.
             </p>
           </div>
-          <RichTextEditor value={contentHtml} onChange={setContentHtml} />
+          <RichTextEditor value={contentHtml} onChange={setContentHtml} articleBlocks />
         </div>
+
+        <SeoFields values={seo} onChange={setSeo} title={title} description={description} slug={slug} />
       </form>
     </div>
   );

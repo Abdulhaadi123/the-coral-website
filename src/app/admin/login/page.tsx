@@ -32,6 +32,13 @@ export default function AdminLoginPage() {
         throw new Error(data.error || 'Invalid email or password');
       }
 
+      // Someone who came here while connecting Claude goes back to that screen. Only that one
+      // address is accepted, so the parameter cannot be used to send people elsewhere.
+      const next = new URLSearchParams(window.location.search).get('next');
+      if (next && next.startsWith('/oauth/authorize?')) {
+        window.location.assign(next);
+        return;
+      }
       router.push('/admin');
       router.refresh();
     } catch (err: any) {

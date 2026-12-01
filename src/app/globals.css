@@ -291,6 +291,13 @@ body {
   margin: 0.25rem 0;
 }
 
+.journal-prose h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.375;
+}
+
 .journal-prose strong,
 .journal-prose b {
   font-weight: 700;
@@ -362,6 +369,83 @@ body {
   padding: 0.125rem 0.375rem;
   font-size: 0.85em;
   color: #111827;
+}
+
+/* Tables in articles. On the page each one sits in a .journal-table box that scrolls sideways
+   on a narrow screen; in the admin editor the table stands on its own. */
+.journal-prose .journal-table {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.journal-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #E5E7EB;
+}
+
+.journal-prose .journal-table table {
+  min-width: 32rem;
+}
+
+.journal-prose th,
+.journal-prose td {
+  border: 1px solid #E5E7EB;
+  padding: 0.625rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.journal-prose th {
+  background-color: #F9FAFB;
+  font-weight: 600;
+  color: #111827;
+}
+
+.journal-prose th p,
+.journal-prose td p,
+.journal-prose th span,
+.journal-prose td span,
+.journal-prose td li {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.journal-prose th p {
+  color: inherit;
+}
+
+.journal-prose td.selectedCell,
+.journal-prose th.selectedCell {
+  outline: 2px solid #78B249;
+  outline-offset: -2px;
+}
+
+.journal-prose hr {
+  border: 0;
+  border-top: 1px solid #E5E7EB;
+}
+
+.journal-prose pre {
+  overflow-x: auto;
+  background: #F3F4F6;
+  border-radius: 0.5rem;
+  padding: 0.875rem 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.journal-prose pre code {
+  padding: 0;
+}
+
+@media (min-width: 640px) {
+  .journal-prose th,
+  .journal-prose td {
+    font-size: 0.9375rem;
+  }
 }
 
 .journal-prose > *:first-child {

@@ -3,6 +3,8 @@ import prisma from '@/lib/db';
 import { checkAccess, getCurrentAdmin } from '@/lib/access';
 import { hasPermission } from '@/lib/permissions';
 import { clampToNow, parseScheduledAt, publishDueAndRevalidate, revalidateBlog } from '@/lib/blogPublishing';
+import { sanitizeArticleHtml } from '@/lib/blogHtml';
+import { readSeoFields } from '@/lib/blogAdminFields';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +34,7 @@ export async function GET(req: NextRequest) {
 
     // The SEO screen lists every post to edit its title and description, so SEO
     // users get just those — not post bodies, covers or drafts' full content.
+    // (The list itself is also what the blog screen's "waiting for review" count reads.)
     if (!canManageBlog) {
       return NextResponse.json({
         success: true,
@@ -76,6 +79,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const seo = readSeoFields(data);
+    if (!seo.ok) return NextResponse.json({ error: seo.error }, { status: 400 });
+
     const existing = await prisma.blogPost.findUnique({
       where: { slug: slug.trim().toLowerCase() },
     });
@@ -105,7 +111,8 @@ export async function POST(req: NextRequest) {
         badge: badge ? badge.trim() : '',
         category: category ? category.trim() : '',
         image: image.trim(),
-        contentHtml,
+        contentHtml: sanitizeArticleHtml(String(contentHtml)),
+        ...seo.columns,
         featured: Boolean(featured),
         published: isPublished,
         scheduledAt: scheduledDate,
