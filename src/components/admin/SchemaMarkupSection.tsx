@@ -85,7 +85,7 @@ export default function SchemaMarkupSection({
           Enabled automatically for every blog post
         </p>
         <p className="text-xs text-gray-500">
-          Built from this post’s title, description, cover and dates every time the page loads, so it is always up to date.
+          Built from this post’s title, description, cover and dates every time the page loads, and it names The Coral Room with its address and founding year, so it is always up to date.
         </p>
       </div>
 

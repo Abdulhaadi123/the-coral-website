@@ -14,7 +14,7 @@
 import { assetUrl } from '@/lib/assets';
 import { articleText } from '@/lib/blogHtml';
 import { readJsonLd, schemaTypes, type JsonLdObject } from '@/lib/jsonLd';
-import { SITE_LOGO_PATH, SITE_NAME, SITE_URL } from '@/lib/site';
+import { BUSINESS, SITE_LOGO_PATH, SITE_NAME, SITE_URL } from '@/lib/site';
 
 /** The fields of a post the schema is built from. */
 export interface SchemaSource {
@@ -77,11 +77,15 @@ export function buildBlogPostingSchema(post: SchemaSource): JsonLdObject {
     datePublished: isoDate(post.publishedAt),
     dateModified: isoDate(post.updatedAt),
     author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+    // The business behind every post, with its address and founding year (src/lib/site.ts), so
+    // these details are on every article automatically and never pasted by hand.
     publisher: {
-      '@type': 'Organization',
+      '@type': BUSINESS.type,
       name: SITE_NAME,
       url: SITE_URL,
       logo: { '@type': 'ImageObject', url: absolute(assetUrl(SITE_LOGO_PATH)) },
+      address: { '@type': 'PostalAddress', ...BUSINESS.address },
+      foundingDate: BUSINESS.foundingDate,
     },
     isPartOf: { '@type': 'Blog', '@id': `${SITE_URL}/journal`, name: `${SITE_NAME} Journal`, url: `${SITE_URL}/journal` },
     inLanguage: 'en',

@@ -55,8 +55,10 @@ Every blog page carries JSON-LD, in two parts (`src/lib/blogSchema.ts`):
 
 - **Automatic BlogPosting**: built from the post itself each time the page is rendered (headline,
   description, cover, published and modified dates, author and publisher, section, keyword, word
-  count). Nobody writes or updates it: edit the post, change its cover or reschedule it and it
-  follows. It exists for every post, old and new, with no migration. If a post's own schema
+  count). Its publisher is The Coral Room as a `ProfessionalService` with its address and founding
+  year, the "provider" block of the SEO brief, so those details are on every post without anyone
+  pasting them (change them once in `BUSINESS` in `src/lib/site.ts`). Nobody writes or updates
+  it: edit the post, change its cover or reschedule it and it follows. It exists for every post, old and new, with no migration. If a post's own schema
   already contains an article type (BlogPosting, Article, NewsArticle, TechArticle), the automatic
   one steps aside so the article is never described twice.
 - **Custom schema** saved with the post: a Service, a FAQPage, a BreadcrumbList and so on.

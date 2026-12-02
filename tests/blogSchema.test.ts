@@ -2,7 +2,7 @@ import './setup';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildBlogPostingSchema, hasArticleSchema, pageSchema, summarizeSchema, type SchemaSource } from '@/lib/blogSchema';
-import { parseJsonLd, storeJsonLd } from '@/lib/jsonLd';
+import { parseJsonLd, serializeJsonLd, storeJsonLd } from '@/lib/jsonLd';
 
 const post: SchemaSource = {
   slug: 'seo-services-lahore',
@@ -43,6 +43,28 @@ test('every post gets a BlogPosting built from its own fields', () => {
   const publisher = s.publisher as { name: string; logo: { url: string } };
   assert.equal(publisher.name, 'The Coral Room');
   assert.match(publisher.logo.url, /^https:\/\/.+\/images\/logo\.png$/);
+});
+
+test('every post automatically names the business behind it, with its address and founding year (the SEO brief\'s provider block)', () => {
+  // The "provider" block of the Day 01 SEO brief, as written there.
+  const brief = {
+    '@type': 'ProfessionalService',
+    name: 'The Coral Room',
+    address: { '@type': 'PostalAddress', streetAddress: '40-Broadway Commercial, Park View', addressLocality: 'Lahore', addressCountry: 'PK' },
+    foundingDate: '2018',
+  };
+  const { logo, url, ...publisher } = buildBlogPostingSchema(post).publisher as Record<string, unknown>;
+  assert.deepEqual(publisher, brief);
+  assert.equal(url, 'https://www.coral.test'); // the site's own address, from its setting
+  assert.match((logo as { url: string }).url, /^https:\/\/.+\/images\/logo\.png$/);
+
+  // It is there on an ordinary post that has no custom schema at all ...
+  const ordinary = pageSchema({ ...post, schemaJson: '' });
+  assert.deepEqual((ordinary.items[0].publisher as Record<string, unknown>).address, brief.address);
+  // ... and it can be written into a page: valid JSON, and nothing in it can end the <script> element.
+  const written = serializeJsonLd(ordinary.items[0]);
+  assert.ok(!written.includes('<') && !written.includes('>'));
+  assert.equal((JSON.parse(written).publisher as { foundingDate: string }).foundingDate, '2018');
 });
 
 test('it follows the post: change the title, description, cover or dates and the schema changes with them', () => {
