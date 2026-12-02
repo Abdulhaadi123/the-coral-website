@@ -16,7 +16,7 @@ type SearchParams = Record<string, string | string[] | undefined>;
 const PARAMS = ['client_id', 'redirect_uri', 'response_type', 'state', 'code_challenge', 'code_challenge_method', 'resource', 'scope'];
 
 const CAN = [
-  'Write blog posts, with or without a cover image, and send them to this website',
+  'Write blog posts, with their pictures, cover image and structured data (schema), and send them to this website',
   'Ask for a post to be published or scheduled',
   'Change its own posts while they are not live',
   'See the list of blog posts, so topics are not repeated',

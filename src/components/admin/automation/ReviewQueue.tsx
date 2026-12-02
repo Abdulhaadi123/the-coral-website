@@ -13,7 +13,7 @@ import { cardClass, type Notify, type QueuePost } from './types';
 
 /** Can be approved exactly as asked, with no further choice to make. */
 function readyAsAsked(post: QueuePost): boolean {
-  if (!post.image || post.reviewStatus === 'rejected') return false;
+  if (post.reviewStatus === 'rejected') return false;
   if (post.requestedAction !== 'schedule') return post.requestedAction === 'publish';
   return Boolean(post.requestedAt) && new Date(post.requestedAt!).getTime() > Date.now() + 60_000;
 }

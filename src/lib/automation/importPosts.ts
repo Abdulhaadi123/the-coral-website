@@ -9,6 +9,7 @@ import { parseIncomingPost, type IncomingFields } from './postInput';
 import { AutomationError, blogCategories, matchCategory } from './posts';
 import { getAutomationSettings } from './settings';
 import { isOwnImageUrl } from './coverImage';
+import { builtInCover } from './defaultCover';
 import { logAutomation } from './log';
 
 export const MAX_IMPORT_POSTS = 100;
@@ -92,7 +93,7 @@ async function prepare(item: unknown, position: number, { defaultCover, categori
   const cover = typeof raw.coverImage === 'string' ? raw.coverImage.trim() : '';
   if (cover) {
     if (isOwnImageUrl(cover)) image = cover;
-    else row.warnings.push('coverImage was not used: only images already uploaded to this website are accepted. Add the cover after importing.');
+    else row.warnings.push('coverImage was not used: a file import only accepts images already uploaded to this website, so the default cover is used. Change the cover after importing.');
   }
   image ||= defaultCover;
   row.hasCover = Boolean(image);
@@ -130,7 +131,7 @@ async function prepare(item: unknown, position: number, { defaultCover, categori
       reviewStatus: waits ? 'pending' : 'none',
       requestedAction: waits ? row.action : '',
       requestedAt: publishAt,
-      reviewNote: waits && !image ? 'Needs a cover image before it can go live.' : '',
+      reviewNote: '',
     },
   };
 }
@@ -155,6 +156,12 @@ export async function importPosts(input: unknown, dryRun: boolean, adminName: st
 
   let created = 0;
   if (!dryRun) {
+    // A row with no cover of its own and no default cover set gets the website's built-in one, so a
+    // missing cover never holds a post up. Only when the import is confirmed, never in the dry run.
+    if (prepared.some((p) => p.data && !p.data.image)) {
+      const cover = await builtInCover();
+      for (const p of prepared) if (p.data && !p.data.image) p.data.image = cover;
+    }
     for (const { row, data } of prepared) {
       if (!data) continue;
       try {

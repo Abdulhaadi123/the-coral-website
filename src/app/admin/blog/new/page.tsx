@@ -17,6 +17,7 @@ import RichTextEditor from '@/components/admin/RichTextEditor';
 import { CategorySelect } from '@/components/admin/CategorySelect';
 import { uploadAdminFile, UploadTooLargeError } from '@/lib/uploadClient';
 import SeoFields, { EMPTY_SEO } from '@/components/admin/SeoFields';
+import SchemaMarkupSection from '@/components/admin/SchemaMarkupSection';
 import { parseJsonLd } from '@/lib/jsonLd';
 
 type PublishMode = 'publish' | 'schedule' | 'draft';
@@ -449,10 +450,15 @@ export default function CreateBlogPostPage() {
               Use the toolbar to format text — bold, italic, headings, lists, links — exactly as it will appear on the live page.
             </p>
           </div>
-          <RichTextEditor value={contentHtml} onChange={setContentHtml} articleBlocks />
+          <RichTextEditor value={contentHtml} onChange={setContentHtml} articleBlocks allowImages imageFolder="coral-room/journal" />
         </div>
 
         <SeoFields values={seo} onChange={setSeo} title={title} description={description} slug={slug} />
+
+        <SchemaMarkupSection
+          value={seo.schema}
+          onChange={(schema) => setSeo((current) => ({ ...current, schema }))}
+        />
       </form>
     </div>
   );

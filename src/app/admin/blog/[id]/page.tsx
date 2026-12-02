@@ -19,6 +19,7 @@ import RichTextEditor from '@/components/admin/RichTextEditor';
 import { CategorySelect } from '@/components/admin/CategorySelect';
 import { uploadAdminFile, UploadTooLargeError } from '@/lib/uploadClient';
 import SeoFields, { EMPTY_SEO } from '@/components/admin/SeoFields';
+import SchemaMarkupSection from '@/components/admin/SchemaMarkupSection';
 import { SourceBadge, StatusBadge } from '@/components/admin/PostBadges';
 import { HELD_REVIEW_STATES, type PostStatus } from '@/lib/blogRules';
 import { formatJsonLd, parseJsonLd } from '@/lib/jsonLd';
@@ -194,6 +195,19 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
     } finally {
       setSaving(false);
     }
+  };
+
+  // The schema markup section saves on its own: it sends only the schema, so nothing else being
+  // edited on this screen is touched, and the public page refreshes straight away.
+  const saveSchemaMarkup = async (text: string): Promise<string> => {
+    const res = await fetch(`/api/admin/blog/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ schema: text }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Could not save the schema markup.');
+    return formatJsonLd(data.post?.schemaJson || '');
   };
 
   const handleDelete = async () => {
@@ -557,10 +571,17 @@ export default function EditBlogPostPage({ params }: { params: { id: string } })
               Use the toolbar to format text — bold, italic, headings, lists, links — exactly as it will appear on the live page.
             </p>
           </div>
-          <RichTextEditor value={contentHtml} onChange={setContentHtml} articleBlocks />
+          <RichTextEditor value={contentHtml} onChange={setContentHtml} articleBlocks allowImages imageFolder="coral-room/journal" />
         </div>
 
         <SeoFields values={seo} onChange={setSeo} title={title} description={description} slug={slug} />
+
+        <SchemaMarkupSection
+          value={seo.schema}
+          onChange={(schema) => setSeo((current) => ({ ...current, schema }))}
+          onSave={saveSchemaMarkup}
+          live={wasLive}
+        />
       </form>
     </div>
   );

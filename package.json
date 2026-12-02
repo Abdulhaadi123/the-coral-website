@@ -7,6 +7,7 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
+    "test": "tsx --test tests/*.test.ts",
     "seed": "tsx scripts/seed.ts",
     "sync:assets": "tsx --env-file-if-exists=.env scripts/sync-assets-to-s3.ts",
     "s3:webp": "tsx --env-file-if-exists=.env scripts/s3-to-webp.ts",

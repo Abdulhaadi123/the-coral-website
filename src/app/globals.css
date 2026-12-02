@@ -428,6 +428,16 @@ body {
   border-top: 1px solid #E5E7EB;
 }
 
+/* Pictures in articles (written by Claude or inserted in the editor). Never wider than the column
+   and never stretched by the flex layout above; the border radius matches the cover image. */
+.journal-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  align-self: flex-start;
+  border-radius: 1rem;
+}
+
 .journal-prose pre {
   overflow-x: auto;
   background: #F3F4F6;

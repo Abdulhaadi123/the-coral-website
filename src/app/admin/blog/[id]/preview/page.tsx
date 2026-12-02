@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { AlertCircle, ArrowLeft, CheckCircle2, Edit2, ExternalLink, Loader2 } from 'lucide-react';
 import { adminAssetUrl } from '@/lib/adminAssets';
 import { postStatus } from '@/lib/blogRules';
-import { wrapTables } from '@/lib/blogHtml';
-import { parseJsonLd } from '@/lib/jsonLd';
+import { renderArticleHtml } from '@/lib/blogHtml';
+import { summarizeSchema } from '@/lib/blogSchema';
+import { formatJsonLd } from '@/lib/jsonLd';
 import { SearchPreview } from '@/components/admin/SeoFields';
 import { SourceBadge, StatusBadge } from '@/components/admin/PostBadges';
 import ReviewActions, { formatWhen } from '@/components/admin/ReviewActions';
@@ -48,7 +49,9 @@ export default function PreviewBlogPostPage({ params }: { params: { id: string }
 
   const status = postStatus(post);
   const held = ['pending', 'rejected', 'paused'].includes(post.reviewStatus);
-  const schema = parseJsonLd(post.schemaJson);
+  const schema = summarizeSchema(post.schemaJson || '');
+  const schemaLabels = [...schema.automatic.map((type) => `${type} (automatic)`), ...schema.custom];
+  const customSchemaText = formatJsonLd(post.schemaJson || '');
 
   return (
     <div className="flex flex-col gap-6 max-w-4xl mx-auto pb-16">
@@ -104,12 +107,18 @@ export default function PreviewBlogPostPage({ params }: { params: { id: string }
 
       <SearchPreview title={post.title} description={post.description} slug={post.slug}
         metaTitle={post.metaTitle} metaDescription={post.metaDescription} />
-      <p className="text-xs text-gray-500 -mt-3">
-        Focus keyword: <strong className="text-gray-700">{post.focusKeyword || 'none'}</strong> · Structured data:{' '}
-        <strong className="text-gray-700">
-          {schema.ok && schema.items.length ? schema.items.map((i) => String(i['@type'] ?? 'graph')).join(', ') : 'none'}
-        </strong>
-      </p>
+      <div className="text-xs text-gray-500 -mt-3 flex flex-col gap-1.5">
+        <p>
+          Focus keyword: <strong className="text-gray-700">{post.focusKeyword || 'none'}</strong> · Structured data:{' '}
+          <strong className="text-gray-700">{schemaLabels.join(', ') || 'none'}</strong>
+        </p>
+        {customSchemaText && (
+          <details className="rounded-xl border border-gray-200 bg-gray-50/70 px-3 py-2">
+            <summary className="cursor-pointer font-semibold text-gray-700">Show the saved schema markup</summary>
+            <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-gray-800">{customSchemaText}</pre>
+          </details>
+        )}
+      </div>
 
       <article className="bg-white p-5 sm:p-10 rounded-3xl border border-gray-200/80 shadow-sm">
         {post.badge && <span className="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold">{post.badge}</span>}
@@ -124,7 +133,7 @@ export default function PreviewBlogPostPage({ params }: { params: { id: string }
           </div>
         )}
         {/* Stored article HTML is cleaned on the server on every save. */}
-        <div className="journal-prose mt-8" dangerouslySetInnerHTML={{ __html: wrapTables(post.contentHtml) }} />
+        <div className="journal-prose mt-8" dangerouslySetInnerHTML={{ __html: renderArticleHtml(post.contentHtml, adminAssetUrl) }} />
       </article>
     </div>
   );

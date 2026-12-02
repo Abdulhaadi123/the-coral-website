@@ -12,7 +12,9 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-const MAX_BODY_BYTES = 1_000_000;
+// Room for an article plus a few pictures sent inside the request (base64 is a third larger than
+// the file). Only a signed-in connector reaches this far, and nginx stops anything over 12 MB.
+const MAX_BODY_BYTES = 8_000_000;
 const CLAUDE_ORIGINS = ['https://claude.ai', 'https://claude.com'];
 
 const send = ({ status, body }: McpReply) =>

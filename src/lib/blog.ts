@@ -57,11 +57,15 @@ export async function getPublishedBlogPosts(limit?: number): Promise<PublicBlogP
   }
 }
 
-/** What the article page needs on top of a card: its search-engine fields. */
+/** What the article page needs on top of a card: its search-engine fields and exact dates. */
 export interface PublicBlogArticle extends PublicBlogPost {
   metaTitle: string;
   metaDescription: string;
+  focusKeyword: string;
   schemaJson: string;
+  /** ISO timestamps, for the page's structured data. */
+  publishedAt: string;
+  updatedAt: string;
 }
 
 /** A single published post by slug, or null if missing/unpublished. */
@@ -69,7 +73,15 @@ export async function getPublishedBlogPostBySlug(slug: string): Promise<PublicBl
   try {
     const post = await prisma.blogPost.findFirst({ where: { slug, ...visibleNowWhere() } });
     return post
-      ? { ...toPublicPost(post), metaTitle: post.metaTitle, metaDescription: post.metaDescription, schemaJson: post.schemaJson }
+      ? {
+          ...toPublicPost(post),
+          metaTitle: post.metaTitle,
+          metaDescription: post.metaDescription,
+          focusKeyword: post.focusKeyword,
+          schemaJson: post.schemaJson,
+          publishedAt: post.publishedAt.toISOString(),
+          updatedAt: post.updatedAt.toISOString(),
+        }
       : null;
   } catch (err) {
     console.error(`Error in getPublishedBlogPostBySlug for "${slug}":`, err);

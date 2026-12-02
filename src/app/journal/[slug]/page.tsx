@@ -7,10 +7,11 @@ import { ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 import Header from '@/components/Header';
 import FooterSection from '@/components/FooterSection';
 import { FadeIn } from '@/components/Animated';
-import { assetUrl } from '@/lib/assets';
+import { assetUrl, viaCdn } from '@/lib/assets';
 import { getPublishedBlogPostBySlug, getRelatedBlogPosts } from '@/lib/blog';
-import { wrapTables } from '@/lib/blogHtml';
-import { readJsonLd, serializeJsonLd } from '@/lib/jsonLd';
+import { renderArticleHtml } from '@/lib/blogHtml';
+import { pageSchema } from '@/lib/blogSchema';
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { SITE_URL } from '@/lib/site';
 import ShareButtons from './ShareButtons';
 
@@ -47,8 +48,9 @@ export default async function BlogDetailPage({ params }: { params: { slug: strin
 
   return (
     <main className="min-h-screen bg-white flex flex-col justify-between">
-      {/* Structured data for search engines, when the post has it */}
-      {readJsonLd(post.schemaJson).map((item, index) => (
+      {/* Structured data for search engines: the BlogPosting every post gets automatically, built
+          from the post as it is right now, then the schema saved with this post (Service, FAQPage …). */}
+      {pageSchema(post).items.map((item, index) => (
         <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(item) }} />
       ))}
 
@@ -116,7 +118,7 @@ export default async function BlogDetailPage({ params }: { params: { slug: strin
           <div className="lg:col-span-8">
             <div
               className="journal-prose"
-              dangerouslySetInnerHTML={{ __html: wrapTables(post.contentHtml) }}
+              dangerouslySetInnerHTML={{ __html: renderArticleHtml(post.contentHtml, viaCdn) }}
             />
           </div>
 

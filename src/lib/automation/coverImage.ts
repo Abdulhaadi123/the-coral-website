@@ -1,6 +1,8 @@
 /*
- * A cover image sent by the connector as a link. The website downloads it, re-encodes it and keeps
- * its own copy on S3.
+ * Pictures that arrive from the connector (a cover, or pictures inside an article): the website
+ * works out what was sent (src/lib/automation/imageSource.ts), downloads it if it is a link,
+ * re-encodes it and keeps its own copy on S3. Whatever was sent, only the website's own WebP
+ * file is ever stored or shown.
  *
  * Because the server fetches an address somebody else chose, the download is fenced in (against
  * server-side request forgery, e.g. reaching the cloud metadata service or the local network):
@@ -8,38 +10,33 @@
  *   - every address the host name resolves to must be public, and the connection is made to the
  *     address that was checked (the check happens inside the connection's own DNS lookup);
  *   - every redirect is checked the same way, at most three;
- *   - size, time and pixel limits; only real JPEG, PNG, WebP or AVIF files are accepted, and the
- *     picture is re-encoded, so nothing but pixels is ever stored or served.
+ *   - size, time and pixel limits; only real pictures are accepted, and the picture is
+ *     re-encoded, so nothing but pixels is ever stored or served.
+ * These checks protect the server and stay. What does NOT limit the sender any more: it may send
+ * the picture itself (base64 or SVG, no public link needed), any common format, and any size.
+ * Pictures are fitted to the website (WebP, under 550 KB) instead of being turned away.
  */
 import { lookup as dnsLookup, type LookupAddress } from 'dns';
 import https from 'https';
 import { BlockList, isIP, type LookupFunction } from 'net';
 import sharp from 'sharp';
-import { ASSET_BASE_URL, CDN_BASE_URL } from '@/lib/assets';
+import { isSiteImageUrl } from '@/lib/siteImage';
 import { uploadToS3 } from '@/lib/s3';
 import { STANDARD_IMAGE_MAX_BYTES, formatBytes } from '@/lib/uploadRules';
+import { ImageError, checkSvg, readImageSource } from './imageSource';
+
+export { ImageError };
 
 export const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 export const MAX_LINK_LENGTH = 2000;
 const MAX_PIXELS = 30_000_000; // decoding is memory-hungry and the server is small
-const MIN_WIDTH = 600;
-const GOOD_WIDTH = 1200;
+const MAX_SVG_PIXELS = 25_000_000;
 const TIMEOUT_MS = 20_000;
 const MAX_REDIRECTS = 3;
+const S3_FOLDER = 'coral-room/journal';
 
-/** A problem the sender can understand and fix. */
-export class ImageError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'ImageError';
-  }
-}
-
-/** A cover that is already one of the site's own images needs no download. */
-export function isOwnImageUrl(url: string): boolean {
-  if (/^\/images\/[\w\-./ %()]+$/.test(url) && !url.includes('..')) return true;
-  return [ASSET_BASE_URL, CDN_BASE_URL].some((base) => base && url.startsWith(`${base}/`));
-}
+/** A picture that is already one of the site's own images needs no download. */
+export const isOwnImageUrl = isSiteImageUrl;
 
 /* ── Which addresses may be contacted ─────────────────────────────────────── */
 
@@ -128,7 +125,7 @@ const requestOverHttps: Requester = (url, signal) =>
         agent: false, // a fresh connection, so every request passes through the guarded lookup
         lookup: guardedLookup(),
         signal,
-        headers: { 'user-agent': 'CoralRoomBlog/1.0', accept: 'image/webp,image/avif,image/png,image/jpeg' },
+        headers: { 'user-agent': 'CoralRoomBlog/1.0', accept: 'image/svg+xml,image/webp,image/avif,image/png,image/jpeg,image/gif' },
       },
       (response) => {
         const status = response.statusCode ?? 0;
@@ -157,8 +154,12 @@ const requestOverHttps: Requester = (url, signal) =>
     request.on('error', reject);
   });
 
-export async function downloadImage(link: string, requester: Requester = requestOverHttps): Promise<Buffer> {
-  const signal = AbortSignal.timeout(TIMEOUT_MS);
+export async function downloadImage(
+  link: string,
+  requester: Requester = requestOverHttps,
+  timeoutMs: number = TIMEOUT_MS
+): Promise<Buffer> {
+  const signal = AbortSignal.timeout(timeoutMs);
   let url = checkImageLink(link);
 
   for (let redirects = 0; ; redirects++) {
@@ -207,69 +208,190 @@ export interface PreparedImage {
   warnings: string[];
 }
 
-/** Width and quality steps, tried in order until the file fits the site's limit. */
-const ENCODINGS = [[1920, 82], [1920, 72], [1600, 70], [1600, 60], [1280, 60], [1200, 50]] as const;
+/** A cover is the banner and the card picture; a picture inside an article is shown in its column. */
+export type ImageRole = 'cover' | 'inline';
 
-export async function prepareCover(source: Buffer): Promise<PreparedImage> {
-  const open = () => sharp(source, { limitInputPixels: MAX_PIXELS });
-  let format: string | undefined;
+/**
+ * Width and quality steps, tried in order until the file fits the site's limit. `minWidth` is only
+ * there to catch a mistake (an icon sent as a cover); a small picture is used, with a warning.
+ */
+const RULES = {
+  cover: {
+    steps: [[1920, 82], [1920, 72], [1600, 70], [1600, 60], [1280, 60], [1200, 50], [960, 40]],
+    minWidth: 200,
+    goodWidth: 1200,
+    flatten: true, // the banner has a grey backdrop: transparency would show through
+  },
+  inline: {
+    steps: [[1600, 82], [1600, 70], [1280, 62], [1000, 52], [800, 42]],
+    minWidth: 16,
+    goodWidth: 0,
+    flatten: false,
+  },
+} as const satisfies Record<ImageRole, { steps: readonly (readonly [number, number])[]; minWidth: number; goodWidth: number; flatten: boolean }>;
+
+/** sharp names AVIF "heif"; a GIF is used as its first picture. */
+const RASTER_FORMATS = ['jpeg', 'png', 'webp', 'heif', 'gif'];
+
+const startsWith = (b: Buffer, signature: number[], offset = 0) => signature.every((byte, i) => b[offset + i] === byte);
+
+/**
+ * Recognises the raster formats by their first bytes, so the decoder is only ever handed a format
+ * the website accepts (and never one of the many others a picture library could open).
+ */
+export function looksLikeRaster(b: Buffer): boolean {
+  return (
+    startsWith(b, [0xff, 0xd8, 0xff]) || // JPEG
+    startsWith(b, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) || // PNG
+    startsWith(b, [0x47, 0x49, 0x46, 0x38]) || // GIF
+    (startsWith(b, [0x52, 0x49, 0x46, 0x46]) && startsWith(b, [0x57, 0x45, 0x42, 0x50], 8)) || // WebP
+    startsWith(b, [0x66, 0x74, 0x79, 0x70], 4) // AVIF (an ISO "ftyp" box)
+  );
+}
+
+const MAX_SVG_BYTES = 2 * 1_000_000;
+const isSvgFile = (b: Buffer) => b.length <= MAX_SVG_BYTES && /<svg[\s>/]/i.test(b.toString('utf8'));
+
+export async function prepareImage(source: Buffer, role: ImageRole = 'cover'): Promise<PreparedImage> {
+  const rules = RULES[role];
+  let input = source;
+  let isSvg = false;
+
+  if (!looksLikeRaster(input)) {
+    if (!isSvgFile(input)) throw new ImageError('Only JPEG, PNG, WebP, AVIF, GIF or SVG images can be used.');
+    // Checked before anything reads it: the drawing library never sees an SVG that was not vetted.
+    input = Buffer.from(checkSvg(input.toString('utf8')), 'utf8');
+    isSvg = true;
+  }
+
+  let meta: Awaited<ReturnType<ReturnType<typeof sharp>['metadata']>>;
   try {
-    format = (await open().metadata()).format;
-  } catch {
-    throw new ImageError('The file is not an image that can be used (or it is far too large in pixels).');
+    meta = await sharp(input, { limitInputPixels: isSvg ? MAX_SVG_PIXELS : MAX_PIXELS, failOn: 'error' }).metadata();
+  } catch (err) {
+    const tooLarge = err instanceof Error && /pixel limit|exceeds/i.test(err.message);
+    throw new ImageError(
+      isSvg
+        ? tooLarge
+          ? 'The SVG is far too large in pixels. Use a viewBox like 0 0 1600 900 and no huge width or height.'
+          : 'The SVG could not be read. Check that it is valid SVG (XML) with a closing </svg>.'
+        : 'The file is not an image that can be used (or it is far too large in pixels).'
+    );
   }
-  // sharp reports AVIF files as "heif".
-  if (!format || !['jpeg', 'png', 'webp', 'heif'].includes(format)) {
-    throw new ImageError('Only JPEG, PNG, WebP or AVIF images can be used.');
+  if (!isSvg && (!meta.format || !RASTER_FORMATS.includes(meta.format))) {
+    throw new ImageError('Only JPEG, PNG, WebP, AVIF, GIF or SVG images can be used.');
   }
 
-  for (const [maxWidth, quality] of ENCODINGS) {
+  const [startWidth] = rules.steps[0];
+  let density: number | undefined;
+  if (isSvg) {
+    const width = meta.width ?? 0;
+    const height = meta.height ?? 0;
+    if (!width || !height) {
+      throw new ImageError('The SVG has no size. Give the <svg> a viewBox (for example viewBox="0 0 1600 900") or a width and height.');
+    }
+    if (width * height > MAX_SVG_PIXELS) {
+      throw new ImageError(`The SVG is ${width}×${height} pixels, which is too large. Use a viewBox like 0 0 1600 900.`);
+    }
+    // Drawn near the final width, so lines and text stay sharp instead of being enlarged afterwards.
+    if (width < startWidth) density = Math.min(300, Math.round((72 * startWidth) / width));
+  }
+
+  const open = () =>
+    sharp(input, {
+      limitInputPixels: isSvg ? MAX_SVG_PIXELS : MAX_PIXELS,
+      failOn: 'error',
+      ...(density ? { density } : {}),
+    });
+
+  for (const [maxWidth, quality] of rules.steps) {
     let result: { data: Buffer; info: { width: number; height: number } };
     try {
-      result = await open()
+      let pipeline = open()
         .rotate() // apply the camera's orientation before the metadata is dropped
-        .resize({ width: maxWidth, withoutEnlargement: true })
-        .webp({ quality })
-        .toBuffer({ resolveWithObject: true });
+        .resize({ width: maxWidth, withoutEnlargement: !isSvg });
+      if (rules.flatten) pipeline = pipeline.flatten({ background: '#ffffff' });
+      result = await pipeline.webp({ quality }).toBuffer({ resolveWithObject: true });
     } catch {
-      throw new ImageError('The image could not be processed. It may be damaged or too large in pixels.');
+      throw new ImageError(
+        isSvg
+          ? 'The SVG could not be drawn. Check that it is valid SVG.'
+          : 'The image could not be processed. It may be damaged or too large in pixels.'
+      );
     }
     const { data, info } = result;
-    if (info.width < MIN_WIDTH) {
-      throw new ImageError(`The image is only ${info.width} pixels wide. Use one at least 800 pixels wide.`);
+    if (info.width < rules.minWidth) {
+      throw new ImageError(
+        role === 'cover'
+          ? `The cover image is only ${info.width} pixels wide. Use one at least 800 pixels wide (1600x900 is best).`
+          : `The picture is only ${info.width} pixels wide.`
+      );
     }
     if (data.length > STANDARD_IMAGE_MAX_BYTES) continue;
 
     const warnings: string[] = [];
-    if (info.width < GOOD_WIDTH) warnings.push(`The cover is ${info.width} pixels wide and may look soft on large screens.`);
-    const ratio = info.width / info.height;
-    if (ratio < 1.4 || ratio > 2.2) {
-      warnings.push(`The cover is ${info.width}×${info.height}. It is shown whole, in its own shape; 16:9 looks best.`);
+    if (rules.goodWidth && info.width < rules.goodWidth) {
+      warnings.push(`The cover is ${info.width} pixels wide and may look soft on large screens.`);
     }
+    if (role === 'cover') {
+      const ratio = info.width / info.height;
+      if (ratio < 1.4 || ratio > 2.2) {
+        warnings.push(`The cover is ${info.width}×${info.height}. It is shown whole, in its own shape; 16:9 looks best.`);
+      }
+    }
+    if ((meta.pages ?? 1) > 1) warnings.push('The image is animated; only its first picture is used.');
     return { buffer: data, width: info.width, height: info.height, warnings };
   }
   throw new ImageError(`The image could not be reduced below ${formatBytes(STANDARD_IMAGE_MAX_BYTES)}. Use a simpler one.`);
 }
+
+/** The cover as it was first called. */
+export const prepareCover = (source: Buffer) => prepareImage(source, 'cover');
 
 export interface CoverDeps {
   download: (link: string) => Promise<Buffer>;
   upload: typeof uploadToS3;
 }
 
-/** Turns a link into an image address the website owns. */
-export async function importCoverImage(
-  link: string,
-  slug: string,
-  deps: CoverDeps = { download: (l) => downloadImage(l), upload: uploadToS3 }
-): Promise<{ url: string; warnings: string[] }> {
-  if (isOwnImageUrl(link)) return { url: link, warnings: [] };
+const defaultDeps: CoverDeps = { download: (link) => downloadImage(link), upload: uploadToS3 };
 
-  const prepared = await prepareCover(await deps.download(link));
+export interface ImportedImage {
+  /** The website's own address for the stored picture. */
+  url: string;
+  width: number;
+  height: number;
+  warnings: string[];
+}
+
+/**
+ * Turns whatever was sent (link, data: address, base64 or SVG markup) into a picture the website
+ * owns. `name` becomes the start of the stored file's name.
+ */
+export async function importImage(
+  input: string,
+  options: { name: string; role: ImageRole },
+  deps: CoverDeps = defaultDeps
+): Promise<ImportedImage> {
+  const source = readImageSource(input);
+  const bytes =
+    source.kind === 'link' ? await deps.download(source.link) : source.kind === 'svg' ? Buffer.from(source.svg, 'utf8') : source.bytes;
+  const prepared = await prepareImage(bytes, options.role);
   try {
-    const stored = await deps.upload(prepared.buffer, `${slug}-cover.webp`, 'image/webp', 'coral-room/journal');
-    return { url: stored.url, warnings: prepared.warnings };
+    const stored = await deps.upload(prepared.buffer, `${options.name}.webp`, 'image/webp', S3_FOLDER);
+    return { url: stored.url, width: prepared.width, height: prepared.height, warnings: prepared.warnings };
   } catch (err) {
-    console.error('[automation] could not store a cover image:', err);
-    throw new ImageError('The website could not store the image. Try again later, or leave the cover out.');
+    console.error('[automation] could not store an image:', err);
+    throw new ImageError('The website could not store the image. Try again later, or leave it out.');
   }
+}
+
+/** Turns what was sent as the cover into an image address the website owns. */
+export async function importCoverImage(
+  input: string,
+  slug: string,
+  deps: CoverDeps = defaultDeps
+): Promise<{ url: string; warnings: string[] }> {
+  const text = input.trim();
+  if (isOwnImageUrl(text)) return { url: text, warnings: [] };
+  const { url, warnings } = await importImage(text, { name: `${slug}-cover`, role: 'cover' }, deps);
+  return { url, warnings };
 }

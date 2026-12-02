@@ -3,7 +3,7 @@
  * Every problem is reported at once, in words the sender can act on.
  */
 import { FIELD_LIMITS, SLUG_PATTERN, slugify } from '@/lib/blogRules';
-import { articleText, prepareIncomingArticle, ARTICLE_TAG_LIST } from '@/lib/blogHtml';
+import { articleText, prepareIncomingArticle, withoutEmbeddedImages, ARTICLE_TAG_LIST } from '@/lib/blogHtml';
 import { parseJsonLd, storeJsonLd } from '@/lib/jsonLd';
 
 export interface IncomingFields {
@@ -32,7 +32,11 @@ type TextKey = Exclude<keyof IncomingFields, 'contentHtml' | 'schemaJson' | 'slu
 const TEXT_KEYS: TextKey[] = ['title', 'subtitle', 'description', 'badge', 'category', 'metaTitle', 'metaDescription', 'focusKeyword'];
 
 /** Keys a caller may send that are handled elsewhere (publishing, identity) or are aliases. */
-const OTHER_KEYS = ['slug', 'contentHtml', 'schema', 'excerpt', 'action', 'publishAt', 'coverImage', 'coverImageUrl', 'id'];
+const OTHER_KEYS = [
+  'slug', 'contentHtml', 'schema', 'excerpt', 'action', 'publishAt', 'id',
+  // the cover, by link, as the picture itself, or as SVG; "coverImage" accepts any of them
+  'coverImage', 'coverImageUrl', 'coverImageBase64', 'coverImageSvg',
+];
 
 const MIN_ARTICLE_TEXT = 200;
 
@@ -99,10 +103,13 @@ export function parseIncomingPost(raw: unknown, mode: 'create' | 'update'): Pars
 
   const content = readText('contentHtml');
   if (content !== undefined) {
-    if (content.length > FIELD_LIMITS.contentHtml) {
+    // The limit is for the article itself. Pictures sent inside it (base64, drawings) are checked
+    // when they are stored, and the request as a whole has its own size limit.
+    const articleOnly = withoutEmbeddedImages(content);
+    if (articleOnly.length > FIELD_LIMITS.contentHtml) {
       errors.push(`contentHtml is longer than ${FIELD_LIMITS.contentHtml.toLocaleString('en-US')} characters.`);
     } else {
-      const removed = droppedTags(content);
+      const removed = droppedTags(articleOnly);
       const clean = prepareIncomingArticle(content);
       if (articleText(clean).length < MIN_ARTICLE_TEXT) {
         errors.push(`contentHtml needs the full article as HTML (at least ${MIN_ARTICLE_TEXT} characters of text).`);

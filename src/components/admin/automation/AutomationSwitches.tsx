@@ -176,7 +176,7 @@ export default function AutomationSwitches({
         <div className="p-4 rounded-2xl border border-gray-200">
           <p className="text-sm font-bold text-[#111827]">Default cover image</p>
           <p className="text-xs text-gray-500 mt-0.5">
-            Used when Claude sends a post without a cover image. With no default cover, such a post waits until someone adds one.
+            Used when Claude sends a post without a cover image. If none is set, the website's built-in cover is used, so a post never waits for someone to add a cover.
           </p>
           <div className="flex items-center gap-3 mt-3">
             <div className="w-24 aspect-video rounded-lg bg-gray-100 border border-gray-200 overflow-hidden flex items-center justify-center shrink-0">

@@ -24,7 +24,7 @@ const SAFE_COLOR = /^\s*color\s*:\s*(#[0-9a-f]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1
 const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", colon: ':', tab: '\t', newline: '\n', nbsp: ' ' };
 
 /** Decodes the entities a browser would decode inside an attribute value. */
-function decodeEntities(value: string): string {
+export function decodeEntities(value: string): string {
   return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (match, body: string) => {
     if (body[0] === '#') {
       const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
@@ -34,10 +34,13 @@ function decodeEntities(value: string): string {
   });
 }
 
-const escapeAttr = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const escapeAttr = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escapeText = (value: string) => value.replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-function parseAttributes(source: string): Record<string, string> {
+/** Tags that never have content or a closing tag. */
+const VOID_TAGS = new Set(['br', 'hr', 'img']);
+
+export function parseAttributes(source: string): Record<string, string> {
   const attrs: Record<string, string> = {};
   const re = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
   let m: RegExpExecArray | null;
@@ -66,12 +69,14 @@ export function cleanAttributes(tag: string, attrs: Record<string, string>): str
 /**
  * The engine behind every rich-text cleaner on the site. The output can only ever contain the
  * allowed tags (rebuilt with the attributes `attributesFor` returns) and escaped text — nothing
- * from the input is copied through as markup.
+ * from the input is copied through as markup. `attributesFor` may return null to refuse a tag
+ * altogether (an image that does not point at the site's own storage, say): the tag is then left
+ * out and, for tags with content, the content is kept.
  */
 export function cleanHtmlWith(
   input: string,
   allowedTags: ReadonlySet<string>,
-  attributesFor: (tag: string, attrs: Record<string, string>) => string
+  attributesFor: (tag: string, attrs: Record<string, string>) => string | null
 ): string {
   let html = input.replace(/<!--[\s\S]*?(-->|$)/g, '');
   for (const tag of DROP_WITH_CONTENT) {
@@ -91,12 +96,17 @@ export function cleanHtmlWith(
     const closing = m[1] === '/';
     const tag = m[2].toLowerCase();
     if (!allowedTags.has(tag)) continue;
-    if (tag === 'br' || tag === 'hr') {
-      if (!closing) out.push(`<${tag}>`);
+    if (VOID_TAGS.has(tag)) {
+      if (closing) continue;
+      // <br> and <hr> carry no attributes; an <img> is only as good as the attributes built for it.
+      const attributes = tag === 'img' ? attributesFor(tag, parseAttributes(m[3])) : '';
+      if (attributes !== null) out.push(`<${tag}${attributes}>`);
       continue;
     }
     if (!closing) {
-      out.push(`<${tag}${attributesFor(tag, parseAttributes(m[3]))}>`);
+      const attributes = attributesFor(tag, parseAttributes(m[3]));
+      if (attributes === null) continue; // refused: the tag goes, what is inside it stays
+      out.push(`<${tag}${attributes}>`);
       open.push(tag);
       continue;
     }

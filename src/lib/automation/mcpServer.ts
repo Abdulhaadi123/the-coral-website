@@ -23,8 +23,9 @@ const INSTRUCTIONS = `This connector publishes articles to The Coral Room's blog
 2. Call list_blog_posts before choosing topics, so nothing is repeated.
 3. Send finished articles with create_blog_post. Ask the user when to publish if they have not said.
 4. Report the returned status honestly. "pending" means a person still has to approve it on the website.
-5. A cover image is optional: send coverImageUrl only if you really have a direct link to an image the user may use.
-6. Never invent facts, statistics, client names, awards or certifications about the business.`;
+5. Images never hold a post up. A cover is optional: send coverImageUrl (a direct https link you really have), coverImageBase64 (the picture file as base64) or coverImageSvg (an SVG you draw yourself); with none, the post gets the default cover. Pictures can also go inside the article as <img> or an inline <svg>, always with alt text.
+6. Send the article's structured data in "schema" whenever the brief includes it, and a FAQPage whenever the article has a FAQ section. Never send BlogPosting: the website adds it to every post automatically and keeps it up to date. When a post goes live, its page, the sitemap and Google Search Console are refreshed automatically.
+7. Never invent facts, statistics, client names, awards or certifications about the business.`;
 
 export interface McpHeaders {
   protocolVersion: string | null;

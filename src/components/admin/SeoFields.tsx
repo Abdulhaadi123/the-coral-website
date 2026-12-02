@@ -2,13 +2,16 @@
 
 import React from 'react';
 import { FIELD_LIMITS, SEO_RECOMMENDED } from '@/lib/blogRules';
-import { parseJsonLd } from '@/lib/jsonLd';
 
 export interface SeoValues {
   metaTitle: string;
   metaDescription: string;
   focusKeyword: string;
-  /** JSON-LD as the admin typed it. */
+  /**
+   * JSON-LD as the admin typed it. Edited in the "Structured Data / Schema Markup" section
+   * (SchemaMarkupSection), which sits below this card; it lives here so one form state carries
+   * every search-engine field and is saved with the post.
+   */
   schema: string;
 }
 
@@ -66,7 +69,6 @@ export default function SeoFields({
   slug: string;
 }) {
   const set = (key: keyof SeoValues) => (value: string) => onChange({ ...values, [key]: value });
-  const schema = parseJsonLd(values.schema);
 
   return (
     <div className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-200/80 shadow-sm flex flex-col gap-5">
@@ -105,21 +107,6 @@ export default function SeoFields({
         <label htmlFor="seo-focus-keyword" className={`${labelClass} mb-2`}>Focus keyword</label>
         <input id="seo-focus-keyword" type="text" maxLength={FIELD_LIMITS.focusKeyword} value={values.focusKeyword}
           onChange={(e) => set('focusKeyword')(e.target.value)} placeholder="The main search phrase" className={inputClass} />
-      </div>
-
-      <div>
-        <label htmlFor="seo-schema" className={`${labelClass} mb-1`}>Structured data (JSON-LD)</label>
-        <p className="text-xs text-gray-400 mb-2">Paste schema.org JSON, with or without its &lt;script&gt; tags.</p>
-        <textarea id="seo-schema" rows={values.schema ? 10 : 3} spellCheck={false} value={values.schema}
-          onChange={(e) => set('schema')(e.target.value)} placeholder='{ "@context": "https://schema.org", "@type": "FAQPage" }'
-          className={`${inputClass} font-mono text-xs leading-relaxed`} />
-        {values.schema.trim() !== '' && (
-          <p className={`text-[11px] font-semibold mt-1.5 ${schema.ok ? 'text-[#467923]' : 'text-red-600'}`}>
-            {schema.ok
-              ? `Valid: ${schema.items.map((i) => String(i['@type'] ?? 'graph')).join(', ')}`
-              : schema.error}
-          </p>
-        )}
       </div>
     </div>
   );

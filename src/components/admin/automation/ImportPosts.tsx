@@ -143,7 +143,7 @@ export default function ImportPosts({ onImported, notify }: { onImported: () => 
                   {row.ok && (
                     <p className="text-gray-500">
                       {row.action === 'schedule' && row.publishAt ? `Schedule for ${formatWhen(row.publishAt)}` : row.action === 'publish' ? 'Publish after approval' : 'Draft'}
-                      {!row.hasCover && ' · needs a cover image'}
+                      {!row.hasCover && ' · uses the default cover'}
                     </p>
                   )}
                   {row.errors.map((message) => <p key={message} className="text-red-700">{message}</p>)}

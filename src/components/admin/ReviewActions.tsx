@@ -72,19 +72,19 @@ export default function ReviewActions({ post, onDone }: { post: ReviewablePost; 
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-2">
         {!timePassed && (
-          <button type="button" onClick={approveAsAsked} disabled={busy || !hasCover} className={primary}
+          <button type="button" onClick={approveAsAsked} disabled={busy} className={primary}
             style={{ background: 'linear-gradient(87.41deg, #78B249 2.16%, #598323 100.81%)' }}>
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
             {wantsSchedule ? 'Approve schedule' : 'Approve & publish'}
           </button>
         )}
         {(wantsSchedule || timePassed) && (
-          <button type="button" disabled={busy || !hasCover} className={secondary}
+          <button type="button" disabled={busy} className={secondary}
             onClick={() => confirm(`Publish "${post.title}" on the website now?`) && send({ decision: 'approve', mode: 'publish' }, 'Approved and published.')}>
             <Send className="w-3.5 h-3.5" /> Publish now
           </button>
         )}
-        <button type="button" disabled={busy || !hasCover} className={secondary}
+        <button type="button" disabled={busy} className={secondary}
           onClick={() => {
             setPanel(panel === 'time' ? '' : 'time');
             if (!time) setTime(localInputValue(wantsSchedule && !timePassed ? new Date(post.requestedAt!) : new Date(Date.now() + 24 * 3600_000)));
@@ -99,8 +99,8 @@ export default function ReviewActions({ post, onDone }: { post: ReviewablePost; 
         )}
       </div>
 
-      {!hasCover && <p className="text-xs font-semibold text-orange-700">Add a cover image to approve this post.</p>}
-      {timePassed && hasCover && (
+      {!hasCover && <p className="text-xs text-gray-600">This post has no cover image, so the default cover is used when you approve it. You can change it afterwards.</p>}
+      {timePassed && (
         <p className="text-xs font-semibold text-orange-700">
           The requested time ({formatWhen(post.requestedAt!)}) has passed. Publish now or choose a new time.
         </p>

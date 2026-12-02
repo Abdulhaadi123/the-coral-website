@@ -7,6 +7,7 @@ import { SITE_TIME_ZONE } from '@/lib/site';
 import { FIELD_LIMITS, SEO_RECOMMENDED } from '@/lib/blogRules';
 import { ARTICLE_TAG_LIST } from '@/lib/blogHtml';
 import { createFromClaude, getPostForClaude, listPostsForClaude, updateFromClaude, type ClaudeActor } from './posts';
+import { MAX_ARTICLE_IMAGES } from './articleImages';
 import { getAutomationSettings } from './settings';
 import { claudeWritesInLastDay } from './log';
 import { publicBaseUrl } from './urls';
@@ -35,8 +36,8 @@ const POST_PROPERTIES = {
   slug: text('URL part after /journal/: lowercase letters, numbers and hyphens. Made from the title if left out.', FIELD_LIMITS.slug),
   description: text('One or two sentences shown on blog cards and under the headline.', FIELD_LIMITS.description),
   contentHtml: text(
-    `The article body as HTML. Allowed tags: ${ARTICLE_TAG_LIST.join(', ')}. Start with a paragraph or an h2; do not repeat the title as an h1. Do not include images, scripts, styles or classes (they are removed). Send structured data in "schema", not inside the body.`,
-    FIELD_LIMITS.contentHtml
+    `The article body as HTML. Allowed tags: ${ARTICLE_TAG_LIST.join(', ')}. Start with a paragraph or an h2; do not repeat the title as an h1. Scripts, styles and classes are removed. PICTURES are welcome: write <img src="https://…" alt="…"> (a public link, or a data:image/…;base64,… address with the picture itself), or draw one as an inline <svg viewBox="0 0 1200 675" aria-label="what it shows">…</svg>. The website downloads or draws each one and keeps its own WebP copy (up to ${MAX_ARTICLE_IMAGES} per article); always write the alt text. The article itself may be up to ${FIELD_LIMITS.contentHtml.toLocaleString('en-US')} characters; pictures sent inside it do not count towards that. Send structured data in "schema", not inside the body.`,
+    8_000_000 // the request's own size limit: the server applies the article limit above, without the pictures
   ),
   metaTitle: text(`Title for search results (about ${SEO_RECOMMENDED.metaTitle} characters).`, FIELD_LIMITS.metaTitle),
   metaDescription: text(`Description for search results (about ${SEO_RECOMMENDED.metaDescription} characters).`, FIELD_LIMITS.metaDescription),
@@ -45,12 +46,21 @@ const POST_PROPERTIES = {
   badge: text('Short label shown on the card. Defaults to the category.', FIELD_LIMITS.badge),
   subtitle: text('Optional line under the headline.', FIELD_LIMITS.subtitle),
   coverImageUrl: text(
-    'Optional cover image: a direct https link to a JPEG, PNG, WebP or AVIF file that the user has the right to use. The website downloads it, converts it to WebP and keeps its own copy. The link must open for anyone without signing in; chat attachments, artifacts and editor or preview pages do not work. Best 1600x900 (16:9), at least 800 pixels wide. Leave it out if you do not have such a link. Never make one up.',
+    'Optional cover image as a direct https link to a JPEG, PNG, WebP, AVIF or GIF file that the user has the right to use. The website downloads it and keeps its own WebP copy, whatever its size. The link must open for anyone without signing in (chat attachments, artifacts and editor pages do not). 1600x900 (16:9) looks best. Never make a link up: if you have no link, use coverImageBase64 or coverImageSvg, or leave the cover out.',
     2000
   ),
+  coverImageBase64: text(
+    'Optional cover image sent as the picture itself: the base64 text of a JPEG, PNG, WebP, AVIF or GIF file (a data:image/…;base64,… address also works). Use it when you made or hold the file but have no public link. Keep the file under about 4 MB; the website fits it to the site (WebP, under 550 KB). Send only one of coverImageUrl, coverImageBase64 and coverImageSvg.',
+    8_000_000
+  ),
+  coverImageSvg: text(
+    'Optional cover image that you draw yourself: SVG markup starting with <svg and with a viewBox such as "0 0 1600 900" (16:9). Use shapes, gradients and <text> (font-family="Arial, Helvetica, sans-serif"). No scripts, external links or linked fonts, and no <foreignObject>. The website draws it into a WebP picture. Send only one of coverImageUrl, coverImageBase64 and coverImageSvg.',
+    1_000_000
+  ),
   schema: {
-    description: 'Optional JSON-LD structured data: one schema.org object or a list of them, each with "@context": "https://schema.org" and "@type".',
-    anyOf: [{ type: 'object' }, { type: 'array', items: { type: 'object' } }],
+    description:
+      'JSON-LD structured data for this article: one schema.org object, a list of them, or JSON text (the <script type="application/ld+json"> blocks may be pasted as they are). Each needs "@context": "https://schema.org" and an "@type". Send it whenever the brief or the SEO plan includes schema, and whenever the article has a FAQ section (a FAQPage whose questions and answers are exactly the ones written in the article); a Service or BreadcrumbList is fine too. Do NOT send BlogPosting or Article: the website adds a BlogPosting to every post itself and keeps it up to date. Sending schema again with update_blog_post replaces the saved one.',
+    anyOf: [{ type: 'object' }, { type: 'array', items: { type: 'object' } }, { type: 'string' }],
   },
   action: {
     type: 'string',
@@ -78,14 +88,15 @@ async function publishingContext() {
       ? 'Automation is switched off: nothing can be created or changed.'
       : settings.requireApproval
         ? 'Posts you ask to publish or schedule wait for a person to approve them. Nothing goes live without approval.'
-        : settings.defaultCover
-          ? 'Posts are published or scheduled directly, without approval.'
-          : 'Approval is off: posts with a cover image are published or scheduled directly; a post without one waits until a person adds it.',
-    coverImages: `You may send a cover as coverImageUrl (a direct https image link). If you send none, ${
+        : 'Posts are published or scheduled directly, without approval.',
+    coverImages: `A cover is optional and never holds a post up. Send one as coverImageUrl (a direct https link), coverImageBase64 (the picture file as base64) or coverImageSvg (an SVG you draw yourself). If you send none, ${
       settings.defaultCover
-        ? 'the post gets the default cover image, which a person can change.'
-        : 'a person adds the cover image on the website.'
-    }`,
+        ? 'the post gets the default cover image'
+        : 'the post gets the website’s built-in cover image'
+    }, which a person can change later.`,
+    articlePictures: `Pictures can go inside the article as <img src="https://…" alt="…"> (a link, or a data: address holding the picture) or as an inline <svg>. The website keeps its own copy of each (up to ${MAX_ARTICLE_IMAGES} per article). Always write alt text.`,
+    structuredData:
+      'Send "schema" (JSON-LD) with each article that comes with it, and a FAQPage whenever the article has a FAQ section. The website adds a BlogPosting to every post by itself and keeps it up to date, so never send one. When a post goes live its page, the sitemap and Google Search Console are refreshed automatically, schema included.',
     dailyLimit: { limit: settings.dailyLimit, usedInLast24Hours: used },
     now: now.toISOString(),
     nowInBusinessTimeZone: new Intl.DateTimeFormat('en-GB', {

@@ -15,23 +15,61 @@ const fail = (error: string): JsonLdResult => ({ ok: false, error });
 const isObject = (value: unknown): value is JsonLdObject =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/**
+ * What a document editor does to code when it is pasted from Word or Google Docs: curly double
+ * quotes, non-breaking and zero-width spaces, and a trailing comma left behind by hand editing.
+ * Only tried after the text failed to parse as it is, so valid JSON is never altered.
+ */
+function repair(source: string): string {
+  return source
+    .replace(/^﻿/, '')
+    .replace(/[   ​‌‍⁠]/g, ' ')
+    .replace(/[“”„‟]/g, '"')
+    .replace(/,(\s*[}\]])/g, '$1');
+}
+
+/** The reason JSON.parse gave, without the engine's own prefix and without runaway length. */
+function reason(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error);
+  return text.replace(/^JSON\.parse:\s*/i, '').slice(0, 160);
+}
+
+function parseText(source: string): { value: unknown } | { error: string } {
+  try {
+    return { value: JSON.parse(source) };
+  } catch (first) {
+    const repaired = repair(source);
+    if (repaired !== source) {
+      try {
+        return { value: JSON.parse(repaired) };
+      } catch {
+        /* report the problem in what was actually pasted */
+      }
+    }
+    return { error: reason(first) };
+  }
+}
+
+/** A pasted code fence (```json … ```) is not part of the JSON. */
+const unfenced = (text: string) => /^```[a-z]*[ \t]*\r?\n([\s\S]*?)\r?\n?```$/i.exec(text)?.[1].trim() ?? text;
+
 /** Accepts the usual ways schema arrives: an object, a list, JSON text, or <script> blocks. */
 function toCandidates(input: unknown): unknown[] | string {
   if (typeof input !== 'string') return Array.isArray(input) ? input : [input];
 
-  const text = input.trim();
+  const text = unfenced(input.trim());
   if (!text) return [];
   const blocks = Array.from(text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi), (m) => m[1].trim());
   const sources = blocks.length ? blocks : [text];
   const out: unknown[] = [];
-  for (const source of sources) {
-    try {
-      const parsed = JSON.parse(source);
-      if (Array.isArray(parsed)) out.push(...parsed);
-      else out.push(parsed);
-    } catch {
-      return 'Structured data is not valid JSON.';
+  for (let index = 0; index < sources.length; index++) {
+    const parsed = parseText(unfenced(sources[index]));
+    if ('error' in parsed) {
+      const where = sources.length > 1 ? `Schema block ${index + 1} is` : 'Structured data is';
+      return `${where} not valid JSON (${parsed.error}).`;
     }
+    if (Array.isArray(parsed.value)) out.push(...parsed.value);
+    else out.push(parsed.value);
   }
   return out;
 }
@@ -79,6 +117,20 @@ export function formatJsonLd(stored: string): string {
   const items = readJsonLd(stored);
   if (!items.length) return '';
   return JSON.stringify(items.length === 1 ? items[0] : items, null, 2);
+}
+
+/** The schema.org types the items declare, looking inside "@graph" too: ["Service", "FAQPage"]. */
+export function schemaTypes(items: JsonLdObject[]): string[] {
+  const found: string[] = [];
+  const visit = (item: unknown) => {
+    if (!isObject(item)) return;
+    const type = item['@type'];
+    if (typeof type === 'string') found.push(type);
+    else if (Array.isArray(type)) found.push(...type.filter((t): t is string => typeof t === 'string'));
+    if (Array.isArray(item['@graph'])) item['@graph'].forEach(visit);
+  };
+  items.forEach(visit);
+  return Array.from(new Set(found));
 }
 
 /** Safe to place inside <script type="application/ld+json">: "<" can never end the element. */
