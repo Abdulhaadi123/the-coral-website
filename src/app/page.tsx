@@ -12,6 +12,8 @@ import BrandStatementSection from '@/components/BrandStatementSection';
 import JournalSection from '@/components/JournalSection';
 import WhyChooseUsSection from '@/components/WhyChooseUsSection';
 import FooterSection from '@/components/FooterSection';
+import { BUSINESS_SCHEMA } from '@/lib/business';
+import { serializeJsonLd } from '@/lib/jsonLd';
 import { getPageSeo } from '@/lib/seo';
 import { getPartners, getTestimonials, getHomepageVideoUrl, getHomepageVideoPoster } from '@/lib/publicData';
 
@@ -36,6 +38,9 @@ export default async function Home() {
         request discovery"). Hinting it here starts the download with the HTML.
       */}
       <link rel="preload" as="image" href="/images/cta-banner-bg.webp" fetchPriority="high" />
+
+      {/* Who we are and where we work (both offices), for Google and AI engines — src/lib/business.ts */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(BUSINESS_SCHEMA) }} />
 
       {/* Top Header Navigation */}
       <Header />

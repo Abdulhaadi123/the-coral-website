@@ -2,6 +2,7 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { FooterSocialLinks } from '@/components/FooterSocialLinks';
+import { OFFICES } from '@/lib/business';
 
 export const FooterSection: React.FC = () => {
   return (
@@ -110,6 +111,18 @@ export const FooterSection: React.FC = () => {
           <FooterSocialLinks />
 
         </div>
+
+        {/*
+          Both offices, in the wording of the Google Business Profile (src/lib/business.ts), so
+          Google can match the site to the profile by address and phone.
+        */}
+        <address className="not-italic lg:col-span-12 bg-[#121214]/85 backdrop-blur-md border border-white/10 rounded-3xl px-6 py-5 sm:px-10 sm:py-7 shadow-2xl flex flex-col gap-2.5 text-xs sm:text-sm leading-relaxed text-gray-400">
+          {OFFICES.map((office) => (
+            <p key={office.label}>
+              <span className="font-semibold text-white">{office.label}:</span> {office.address} · <a href={`tel:${office.tel}`} className="whitespace-nowrap hover:text-white transition-colors">{office.phone}</a>
+            </p>
+          ))}
+        </address>
 
       </div>
     </footer>
