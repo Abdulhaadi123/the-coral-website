@@ -35,7 +35,7 @@ export async function claudeWritesInLastDay(): Promise<number> {
     where: {
       actorType: 'claude',
       ok: true,
-      action: { in: ['create_post', 'update_post'] },
+      action: { in: ['create_post', 'update_post', 'update_cover'] },
       createdAt: { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) },
     },
   });

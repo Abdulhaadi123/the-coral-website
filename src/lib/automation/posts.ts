@@ -1,7 +1,8 @@
 /*
  * Every way an automated post is created, changed, approved or rejected goes through here, so the
  * rules are enforced in one place:
- *   - the connector never deletes, and never changes a post that is live or was written by a person;
+ *   - the connector never deletes. It never changes a post that is live or was written by a person,
+ *     with one exception: the cover image of a live post (setCoverFromClaude), which goes live at once;
  *   - with approval on, nothing it sends is scheduled or published without a person approving it,
  *     including changes it makes to a post that was already approved;
  *   - a post waiting for review has no schedule, so it cannot go live;
@@ -11,7 +12,7 @@
  */
 import { Prisma, type BlogPost } from '@prisma/client';
 import prisma from '@/lib/db';
-import { clampToNow, revalidateBlog } from '@/lib/blogPublishing';
+import { clampToNow, revalidateBlog, visibleNowWhere } from '@/lib/blogPublishing';
 import { findArticleImages, prepareIncomingArticle } from '@/lib/blogHtml';
 import { summarizeSchema, type SchemaSummary } from '@/lib/blogSchema';
 import { HELD_REVIEW_STATES, parseZonedDateTime, postStatus, type PostStatus, type PublishAction } from '@/lib/blogRules';
@@ -436,6 +437,75 @@ export async function updateFromClaude(raw: Record<string, unknown>, actor: Clau
     detail: `Changed ${[...Object.keys(fields), ...(coverInput ? ['cover image'] : [])].join(', ') || 'timing'}; result: ${result.status}.`,
   });
   return result;
+}
+
+export interface CoverResult {
+  id: string;
+  slug: string;
+  publicUrl: string;
+  coverImageUrl: string;
+  /** What the post showed before; send it as coverImageUrl to put it back. */
+  previousCoverImageUrl: string;
+  message: string;
+  warnings: string[];
+}
+
+/**
+ * The one change allowed on a live post: its cover image, whoever wrote it. Nothing else about the
+ * post is touched. A post a person took offline stays locked, even after it is published again.
+ */
+export async function setCoverFromClaude(raw: Record<string, unknown>, actor: ClaudeActor): Promise<CoverResult> {
+  const settings = await assertEnabled();
+  await assertWithinDailyLimit(settings);
+
+  const post = await findByIdOrSlug(raw);
+  if (postStatus(post) !== 'live') {
+    throw new AutomationError(
+      'This tool only changes the cover of a live post. For your own post that is not live yet, use update_blog_post.',
+      403,
+      'post_not_live'
+    );
+  }
+  if (post.connectorLocked) {
+    throw new AutomationError(
+      'A person took this post offline on the website, so the connector cannot change it any more.',
+      403,
+      'taken_offline'
+    );
+  }
+  const coverInput = readCover(raw);
+  if (!coverInput) throw new AutomationError('Send the new cover as coverImageUrl, coverImageBase64 or coverImageSvg.');
+
+  const warnings: string[] = [];
+  const image = await takeCover(coverInput, post.slug, warnings);
+
+  // Guarded write: if anyone touched the post since it was read, nothing changes.
+  const written = await prisma.blogPost.updateMany({
+    where: { id: post.id, connectorLocked: false, updatedAt: post.updatedAt, ...visibleNowWhere() },
+    data: { image },
+  });
+  if (written.count === 0) {
+    throw new AutomationError('The post changed while you were editing it. Read it again, then retry.', 409, 'conflict');
+  }
+
+  await refreshPublicPages([post.slug]);
+  await logAutomation({
+    actorType: 'claude',
+    actor: actor.name,
+    action: 'update_cover',
+    postId: post.id,
+    postSlug: post.slug,
+    detail: `Changed the cover of a live post. Previous cover: ${post.image || 'none'}`,
+  });
+  return {
+    id: post.id,
+    slug: post.slug,
+    publicUrl: postPublicUrl(post.slug),
+    coverImageUrl: image,
+    previousCoverImageUrl: post.image,
+    message: 'The new cover is live on the website now.',
+    warnings,
+  };
 }
 
 export interface ListQuery {

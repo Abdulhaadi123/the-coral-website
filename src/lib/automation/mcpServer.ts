@@ -78,7 +78,8 @@ async function callTool(params: Record<string, unknown>, actor: ClaudeActor): Pr
       await logAutomation({
         actorType: 'claude',
         actor: actor.name,
-        action: tool.name === 'create_blog_post' ? 'create_post' : 'update_post',
+        action:
+          tool.name === 'create_blog_post' ? 'create_post' : tool.name === 'update_cover_image' ? 'update_cover' : 'update_post',
         postSlug: typeof args.slug === 'string' ? args.slug.slice(0, 120) : '',
         postId: typeof args.id === 'string' ? args.id.slice(0, 60) : '',
         ok: false,

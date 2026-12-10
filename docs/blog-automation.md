@@ -84,7 +84,9 @@ controls, connect an app or disconnect it.
 
 ## Rules that always hold
 
-- No delete tool. The connector cannot change a live post or a post written by a person.
+- No delete tool. The connector cannot change a live post or a post written by a person, except for
+  the cover image of a live post (`update_cover_image`). That change is public at once, even with
+  approval required, counts towards the daily limit, and is logged with the previous cover.
 - A post a person took offline is locked against the connector.
 - Pending, rejected and paused posts have no schedule, so nothing can publish them. Only
   "Approve" releases them; the publish button and bulk actions do not.
@@ -108,7 +110,7 @@ limited to Claude's callback addresses and loopback, 1 hour access tokens, rotat
 tokens, only token hashes stored.
 
 Tools: `get_publishing_context`, `list_blog_posts`, `get_blog_post`, `create_blog_post`,
-`update_blog_post`.
+`update_blog_post`, `update_cover_image`.
 
 ## Importing a file
 

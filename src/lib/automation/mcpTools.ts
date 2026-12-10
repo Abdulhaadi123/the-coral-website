@@ -6,7 +6,14 @@ import prisma from '@/lib/db';
 import { SITE_TIME_ZONE } from '@/lib/site';
 import { FIELD_LIMITS, SEO_RECOMMENDED } from '@/lib/blogRules';
 import { ARTICLE_TAG_LIST } from '@/lib/blogHtml';
-import { createFromClaude, getPostForClaude, listPostsForClaude, updateFromClaude, type ClaudeActor } from './posts';
+import {
+  createFromClaude,
+  getPostForClaude,
+  listPostsForClaude,
+  setCoverFromClaude,
+  updateFromClaude,
+  type ClaudeActor,
+} from './posts';
 import { MAX_ARTICLE_IMAGES } from './articleImages';
 import { getAutomationSettings } from './settings';
 import { claudeWritesInLastDay } from './log';
@@ -174,7 +181,7 @@ export const MCP_TOOLS: McpTool[] = [
     name: 'update_blog_post',
     title: 'Update your blog post',
     description:
-      'Changes a post that was created through this connector and is not live yet (for example after a reviewer rejected it). Send the id and only the values to change. With approval on, any change sends the post back for approval. Live posts and posts written by people cannot be changed.',
+      'Changes a post that was created through this connector and is not live yet (for example after a reviewer rejected it). Send the id and only the values to change. With approval on, any change sends the post back for approval. Live posts and posts written by people cannot be changed here; for the cover of a live post use update_cover_image.',
     inputSchema: {
       type: 'object',
       properties: { id: text('Id of the post to change.'), ...POST_PROPERTIES },
@@ -182,6 +189,25 @@ export const MCP_TOOLS: McpTool[] = [
     },
     annotations: hints('Update your blog post', false, true, true),
     run: (args, actor) => updateFromClaude(args, actor) as unknown as Promise<Record<string, unknown>>,
+  },
+  {
+    name: 'update_cover_image',
+    title: 'Change the cover of a live post',
+    description:
+      'Replaces the cover image (thumbnail) of a post that is live, including posts written by people. Nothing else about the post changes. The new cover is public AT ONCE, without approval, so only call it when the user has asked for live covers to be changed. Send id or slug, and exactly one of coverImageUrl, coverImageBase64 or coverImageSvg. The result includes previousCoverImageUrl: tell the user, so the old cover can be put back.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: text('Id of the live post.'),
+        slug: text('Slug of the live post, if you have no id.'),
+        coverImageUrl: POST_PROPERTIES.coverImageUrl,
+        coverImageBase64: POST_PROPERTIES.coverImageBase64,
+        coverImageSvg: POST_PROPERTIES.coverImageSvg,
+      },
+      additionalProperties: false,
+    },
+    annotations: hints('Change the cover of a live post', false, true, true),
+    run: (args, actor) => setCoverFromClaude(args, actor) as unknown as Promise<Record<string, unknown>>,
   },
 ];
 

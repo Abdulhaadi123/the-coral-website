@@ -9,6 +9,7 @@ const ACTIONS: Record<string, string> = {
   disconnect: 'Disconnected',
   create_post: 'Created a post',
   update_post: 'Changed a post',
+  update_cover: 'Changed a live cover',
   approve_post: 'Approved',
   reject_post: 'Rejected',
   import: 'Imported a file',
