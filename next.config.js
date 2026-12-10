@@ -70,6 +70,45 @@ const nextConfig = {
       { source: '/.well-known/oauth-authorization-server/:path*', destination: server },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: '/journal/how-to-choose-a-web-development-agency',
+        destination: '/journal/how-to-choose-a-digital-marketing-agency',
+        statusCode: 301,
+      },
+      {
+        source: '/journal/how-to-choose-a-best-web-development-agency',
+        destination: '/journal/how-to-choose-a-digital-marketing-agency',
+        statusCode: 301,
+      },
+      {
+        source: '/journal/what-a-digital-marketing-agency-should-actually-do',
+        destination: '/journal/how-to-choose-a-digital-marketing-agency',
+        statusCode: 301,
+      },
+      {
+        source: '/journal/what-does-a-google-ads-management-agency-actually-manage',
+        destination: '/journal/google-ads-lead-generation-improve-lead-quality',
+        statusCode: 301,
+      },
+      {
+        source: '/journal/which-digital-marketing-services-does-a-business-need',
+        destination: '/marketing',
+        statusCode: 301,
+      },
+      {
+        source: '/journal/seo-keywords-vs-search-intent-what-matters-more',
+        destination: '/seo-search-visibility',
+        statusCode: 301,
+      },
+      {
+        source: '/journal/how-to-write-a-creative-brief-that-designers-can-use',
+        destination: '/design',
+        statusCode: 301,
+      },
+    ];
+  },
   images: {
     // `next dev` only: the browser loads images straight from the CDN instead
     // of through the local resizer. The CDN serves portfolio images only to our
