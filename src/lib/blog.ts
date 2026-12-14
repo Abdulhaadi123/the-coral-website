@@ -90,14 +90,19 @@ export async function getPublishedBlogPostBySlug(slug: string): Promise<PublicBl
 }
 
 /** Up to `limit` other published posts, for the "Related Posts" rail. */
-export async function getRelatedBlogPosts(excludeSlug: string, limit = 3): Promise<PublicBlogPost[]> {
+export async function getRelatedBlogPosts(currentSlug: string, limit = 3): Promise<PublicBlogPost[]> {
   try {
-    const posts = await prisma.blogPost.findMany({
-      where: { slug: { not: excludeSlug }, ...visibleNowWhere() },
-      orderBy: [{ order: 'asc' }, { publishedAt: 'desc' }],
-      take: limit,
+    // The posts that follow this one in the journal, wrapping round at the end. Always showing
+    // the first three left every other article with a single link to it, from the journal page.
+    const all = await prisma.blogPost.findMany({
+      where: visibleNowWhere(),
+      orderBy: [{ order: 'asc' }, { publishedAt: 'desc' }, { slug: 'asc' }],
+      select: { slug: true },
     });
-    return posts.map(toPublicPost);
+    const at = all.findIndex((post) => post.slug === currentSlug);
+    const slugs = [...all.slice(at + 1), ...all.slice(0, Math.max(at, 0))].slice(0, limit).map((p) => p.slug);
+    const posts = await prisma.blogPost.findMany({ where: { slug: { in: slugs } } });
+    return slugs.flatMap((slug) => posts.filter((post) => post.slug === slug).map(toPublicPost));
   } catch (err) {
     console.error('Error in getRelatedBlogPosts:', err);
     return [];

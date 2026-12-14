@@ -204,7 +204,7 @@ function BlogSeoRow({ post, onSaved }: { post: BlogSeoPost; onSaved: (updated: B
           onChange={(e) => setTitle(e.target.value)}
           className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#78B249]"
         />
-        <p className="text-[11px] text-gray-400 mt-1.5">This is also the post's headline on the page — it's used as the page title with &quot; | The Coral Room Journal&quot; added automatically.</p>
+        <p className="text-[11px] text-gray-400 mt-1.5">This is also the post's headline on the page — it's used as the page title with the Coral Room name added automatically.</p>
       </div>
 
       <div>

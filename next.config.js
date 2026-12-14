@@ -52,7 +52,15 @@ const nextConfig = {
     // Production only, so replacing a file while developing still shows up on refresh.
     if (process.env.NODE_ENV !== 'production') return [consentScreen];
     const immutable = [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }];
+    // HSTS: browsers that have seen the site once go straight to HTTPS from then on. nginx already
+    // redirects http to https. No includeSubDomains: that would also bind subdomains this app does
+    // not serve.
+    const hsts = {
+      source: '/:path*',
+      headers: [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }],
+    };
     return [
+      hsts,
       consentScreen,
       { source: '/videos/:path*', headers: immutable },
       { source: '/images/:path*', headers: immutable },

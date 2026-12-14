@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { FIELD_LIMITS, SEO_RECOMMENDED } from '@/lib/blogRules';
+import { articleTitle } from '@/lib/searchTitle';
 
 export interface SeoValues {
   metaTitle: string;
@@ -43,7 +44,7 @@ export function SearchPreview({
   metaTitle: string;
   metaDescription: string;
 }) {
-  const shownTitle = metaTitle || `${title || 'Post title'} | The Coral Room Journal`;
+  const shownTitle = articleTitle({ title: title || 'Post title', metaTitle });
   const shownDescription = metaDescription || description || 'The post description appears here.';
   return (
     <div className="rounded-2xl border border-gray-200 bg-gray-50/70 p-4">

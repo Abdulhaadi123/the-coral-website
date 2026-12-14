@@ -73,6 +73,10 @@ export default async function ProjectDetailPage({ params }: { params: { slug: st
       {/* Top Navbar */}
       <Header />
 
+      {/* The case study is artwork drawn in the browser, so the server's HTML had no heading.
+          This one is for search engines and screen readers; it takes no space. */}
+      <h1 className="sr-only">{project.title}</h1>
+
       {/* Full Screen Showcase Image / Details */}
       <ProjectDetailViewer project={project} />
 

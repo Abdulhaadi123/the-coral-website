@@ -12,6 +12,7 @@ import { getPublishedBlogPostBySlug, getRelatedBlogPosts } from '@/lib/blog';
 import { renderArticleHtml } from '@/lib/blogHtml';
 import { pageSchema } from '@/lib/blogSchema';
 import { serializeJsonLd } from '@/lib/jsonLd';
+import { articleTitle } from '@/lib/searchTitle';
 import { SITE_URL } from '@/lib/site';
 import ShareButtons from './ShareButtons';
 
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   // A post's own search title and description win; otherwise they come from the post itself.
   const description = post.metaDescription || post.description;
   return {
-    title: post.metaTitle || `${post.title} | The Coral Room Journal`,
+    title: articleTitle(post),
     description,
     // One official address per article, however it was reached (/blog/…, with or without www).
     alternates: { canonical: `${SITE_URL}/journal/${post.slug}` },
