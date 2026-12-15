@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getTestimonials } from '@/lib/publicData';
 import { getPageSeo } from '@/lib/seo';
 import { serializeJsonLd } from '@/lib/jsonLd';
 import {
@@ -13,7 +14,8 @@ import {
   Services,
   type FaqItem,
 } from '@/components/local-landing/sections';
-import { Reviews, type Review } from '@/components/local-landing/Reviews';
+import { Reviews } from '@/components/local-landing/Reviews';
+import { reviewsFromRows } from '@/components/local-landing/reviewData';
 import { plainText } from '@/components/local-landing/ui';
 
 const PATH = '/digital-marketing-agency-lahore';
@@ -68,30 +70,10 @@ const faqSchema = {
   })),
 };
 
-const REVIEWS: Review[] = [
-  {
-    quote:
-      'The Coral Room gave our brand the clarity it was missing. They refined our identity, cleaned up our messaging, and built a digital presence that finally feels aligned with our vision',
-    name: 'Qazim Zaman Khan',
-    role: 'COO, Namal Education Foundation',
-    logo: { src: 'logo-namal.webp', alt: 'Namal Education Foundation', x: 343.33, y: -4.89, w: 63.58, h: 63.58, sep: 318.88 },
-  },
-  {
-    quote:
-      'We needed more than a good-looking website. The Coral Room helped us improve the full sales flow, from landing pages to lead capture and CRM setup. Our team now has a cleaner pipeline and a much better follow-up process',
-    name: 'Umer Mumtaz',
-    role: 'Managing Director',
-    logo: { src: 'logo-gograd.webp', alt: 'GoGrad', x: 236.71, y: 11.38, w: 163.353, h: 29.735, sep: 212.26 },
-  },
-  {
-    quote:
-      'Their SEO and optimisation work helped us understand what was holding the website back. They fixed the technical issues, improved key pages, and made the site easier for customers to move through',
-    name: 'Hamza Rehman',
-    role: 'Marketing Lead, Urban Health Co',
-  },
-];
+export default async function DigitalMarketingAgencyLahorePage() {
+  // The same featured testimonials the homepage shows (admin panel -> Client Reviews).
+  const reviews = reviewsFromRows(await getTestimonials());
 
-export default function DigitalMarketingAgencyLahorePage() {
   return (
     <LocalLandingShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqSchema) }} />
@@ -261,7 +243,7 @@ export default function DigitalMarketingAgencyLahorePage() {
           'Real feedback from brands we’ve helped build, improve, and grow.',
           'Hear from clients who trusted The Coral Room to sharpen their brand, strengthen their digital presence, and turn ideas into measurable business results',
         ]}
-        items={REVIEWS}
+        items={reviews}
       />
     </LocalLandingShell>
   );

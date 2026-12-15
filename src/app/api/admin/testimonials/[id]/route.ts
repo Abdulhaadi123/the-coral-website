@@ -59,6 +59,8 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
 
     revalidateTag(CACHE_TAGS.testimonials);
     revalidatePath('/');
+    // The Lahore marketing page shows the same featured testimonials.
+    revalidatePath('/digital-marketing-agency-lahore');
 
     return NextResponse.json({ success: true, testimonial: updated });
   } catch (error: any) {
@@ -79,6 +81,8 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
 
     revalidateTag(CACHE_TAGS.testimonials);
     revalidatePath('/');
+    // The Lahore marketing page shows the same featured testimonials.
+    revalidatePath('/digital-marketing-agency-lahore');
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

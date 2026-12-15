@@ -1,15 +1,10 @@
 'use client';
 
 import { Fragment, useState } from 'react';
+import Image from 'next/image';
+import { viaCdn } from '@/lib/assets';
+import { isWideLogo, type Review } from './reviewData';
 import { img, vars } from './ui';
-
-export interface Review {
-  quote: string;
-  name: string;
-  role: string;
-  /** Design values for the client's logo beside the name (x/y/w/h) and the divider before it (sep). */
-  logo?: { src: string; alt: string; x: number; y: number; w: number; h: number; sep: number };
-}
 
 const BADGES = [
   { label: 'Professional Partner', icon: 'logo-webflow.webp', alt: 'Webflow', bx: 314, bw: 267, lx: 11, ly: -5, lw: 84, lh: 42, dx: 107, tx: 120 },
@@ -40,37 +35,38 @@ export function Reviews({ title, intro, items }: { title: string; intro: string[
 
         <div className="ll-slider">
           <div className="ll-track" style={vars({ '--i': index })}>
-            {items.map((review) => (
-              <figure key={review.name} className="ll-card">
-                <div className="ll-stars" role="img" aria-label="Rated 5 out of 5">
-                  {[0, 1, 2, 3, 4].map((n) => (
+            {items.map((review, n) => (
+              <figure key={`${review.name}-${n}`} className="ll-card">
+                <div className="ll-stars" role="img" aria-label={`Rated ${review.rating} out of 5`}>
+                  {[0, 1, 2, 3, 4].map((star) => (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img key={n} src={img('star.svg')} alt="" width={20} height={18} />
+                    <img key={star} className={star < review.rating ? undefined : 'll-star-off'} src={img('star.svg')} alt="" width={20} height={18} />
                   ))}
                 </div>
                 <blockquote className="ll-quote">{review.quote}</blockquote>
                 <figcaption className="ll-person">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="ll-avatar" src={img('client-avatar.webp')} alt="" width={55} height={55} />
+                  {review.avatar ? (
+                    <Image className="ll-avatar" src={viaCdn(review.avatar)} alt="" width={55} height={55} sizes="55px" />
+                  ) : (
+                    <span className="ll-avatar ll-avatar-initial" aria-hidden="true">
+                      {review.name.charAt(0)}
+                    </span>
+                  )}
                   <span className="ll-name-box">
-                    <span className="ll-name" style={{ display: 'block' }}>
-                      {review.name}
-                    </span>
-                    <span className="ll-role" style={{ display: 'block' }}>
-                      {review.role}
-                    </span>
+                    <span className="ll-name">{review.name}</span>
+                    <span className="ll-role">{review.role}</span>
                   </span>
                   {review.logo && (
-                    <>
-                      <i className="ll-sep" aria-hidden="true" style={vars({ '--sx': review.logo.sep })} />
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        className="ll-logo"
-                        src={img(review.logo.src)}
+                    <span className="ll-brand">
+                      <i className="ll-sep" aria-hidden="true" />
+                      <Image
+                        className={isWideLogo(review.logo) ? 'll-logo ll-logo-wide' : 'll-logo ll-logo-sq'}
+                        src={viaCdn(review.logo.src)}
                         alt={review.logo.alt}
-                        style={vars({ '--lx': review.logo.x, '--ly': review.logo.y, '--lw': review.logo.w, '--lh': review.logo.h })}
+                        width={review.logo.width}
+                        height={review.logo.height}
                       />
-                    </>
+                    </span>
                   )}
                 </figcaption>
               </figure>

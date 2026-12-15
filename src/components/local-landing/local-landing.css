@@ -151,15 +151,24 @@
 .ll-slider { margin-top: 32px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: none; }
 .ll-slider::-webkit-scrollbar { display: none; }
 .ll-track { display: flex; gap: 20px; }
-.ll-card { position: relative; flex: 0 0 min(86%, 420px); scroll-snap-align: start; padding: 16px 4px 0 16px; }
+.ll-card { position: relative; flex: 0 0 min(86%, 420px); min-width: 0; scroll-snap-align: start; padding: 16px 4px 0 16px; }
 .ll-stars { display: flex; gap: 3.913px; }
 .ll-stars img { width: 19.563px; height: 18.468px; }
+/* A star past the rating: dim, like the grey stars on the homepage. */
+.ll-stars .ll-star-off { opacity: 0.2; }
 .ll-quote { margin-top: 28px; font-size: 14.281px; line-height: 23.476px; }
-.ll-person { margin-top: 28px; display: flex; align-items: center; gap: 19px; }
-.ll-avatar { width: 54.777px; height: 54.777px; border-radius: 50%; object-fit: contain; }
-.ll-name { font-size: 14.77px; line-height: 23.476px; font-weight: 500; }
-.ll-role { font-size: 14.281px; line-height: 23.476px; }
-.ll-logo { margin-left: 8px; height: 40px; width: auto; }
+/* On a phone a wide logo drops under the name instead of squeezing it. */
+.ll-person { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 19px; }
+.ll-avatar { flex: none; width: 54.777px; height: 54.777px; border-radius: 50%; object-fit: cover; object-position: center top; }
+/* No photo: the first letter on a dark disc, as on the homepage. */
+.ll-avatar-initial { display: grid; place-items: center; background: #111827; color: #fff; font-size: 17.4px; font-weight: 700; line-height: 1; }
+.ll-name-box { min-width: 0; flex: 1 1 100px; }
+.ll-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.77px; line-height: 23.476px; font-weight: 500; }
+.ll-role { display: block; font-size: 14.281px; line-height: 23.476px; }
+.ll-brand { flex: none; display: flex; align-items: center; }
+.ll-logo { height: 40px; width: auto; object-fit: contain; object-position: right center; }
+/* `.ll img` resets max-width, so the cap needs the extra class to win. */
+.ll .ll-logo { max-width: 110px; }
 .ll-sep { display: none; }
 .ll-controls { display: none; }
 .ll-dots { display: flex; gap: 5.869px; }
@@ -284,20 +293,29 @@
   .ll-reviews-intro { position: absolute; left: 0; top: calc(var(--u)*246.3); width: calc(var(--u)*751); margin: 0; font-size: calc(var(--u)*18.878); line-height: calc(var(--u)*30.519); }
   .ll-reviews-intro br { display: inline; }
   .ll-slider { position: absolute; left: 0; top: calc(var(--u)*385); width: calc(var(--u)*1252); height: calc(var(--u)*395); overflow: hidden; margin: 0; padding: 0; scroll-snap-type: none; }
-  .ll-track { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; transition: transform 0.5s ease; transform: translateX(calc(var(--i, 0) * calc(var(--u)*-518.42))); }
-  .ll-card { position: absolute; top: 0; width: calc(var(--u)*444); padding: 0; height: calc(var(--u)*300); flex: none; }
-  .ll-card:nth-child(1) { left: calc(var(--u)*16.14); }
-  .ll-card:nth-child(2) { left: calc(var(--u)*534.56); }
-  .ll-card:nth-child(3) { left: calc(var(--u)*1029.51); top: calc(var(--u)*-9.78); }
-  .ll-card .ll-stars { position: absolute; left: 0; top: calc(var(--u)*15.88); }
-  .ll-quote { position: absolute; left: 0; top: calc(var(--u)*66.74); width: calc(var(--u)*407.9); margin: 0; font-size: calc(var(--u)*14.281); line-height: calc(var(--u)*23.476); }
-  .ll-person { position: absolute; left: 0; top: calc(var(--u)*196.84); margin: 0; width: calc(var(--u)*444); gap: 0; }
-  .ll-avatar { width: calc(var(--u)*54.777); height: calc(var(--u)*54.777); flex: none; }
-  .ll-name-box { position: absolute; left: calc(var(--u)*74.34); top: calc(var(--u)*3.91); white-space: nowrap; }
+  /* The cards sit one after another (444 wide, 518.42 apart, first at 16.14) so any number of reviews fits. They share three rows
+     (stars, quote, person), so the stars, the text and the photo line up across cards whatever the lengths. */
+  .ll-track { position: absolute; left: 0; top: 0; width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: calc(var(--u)*444); grid-template-rows: auto auto auto; gap: 0 calc(var(--u)*74.42); padding: 0 0 0 calc(var(--u)*16.14); transition: transform 0.5s ease; transform: translateX(calc(var(--i, 0) * calc(var(--u)*-518.42))); }
+  .ll-card { position: relative; display: grid; grid-row: 1 / span 3; grid-template-rows: subgrid; width: calc(var(--u)*444); padding: 0; }
+  /* Stars at 15.88, quote at 66.74, person at 196.84 in the design; a longer quote pushes the person down, in every card alike. */
+  .ll-card .ll-stars { margin: calc(var(--u)*15.88) 0 0; }
+  .ll-stars { gap: calc(var(--u)*3.913); }
+  .ll-stars img { width: calc(var(--u)*19.563); height: calc(var(--u)*18.468); }
+  /* The slider window is a fixed height, so an extreme quote (about nine lines) is cut with an ellipsis instead of running into the dots. */
+  .ll-quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 9; overflow: hidden; width: calc(var(--u)*407.9); min-height: calc(var(--u)*110.1); margin: calc(var(--u)*32.39) 0 0; font-size: calc(var(--u)*14.281); line-height: calc(var(--u)*23.476); }
+  /* Photo, divider and logo share the top edge in every card; the name block is centred beside the photo and only grows past it for a three-line role; the row is always room for a two-line role so every card's photo sits at the same height. */
+  .ll-person { flex-wrap: nowrap; align-items: flex-start; width: calc(var(--u)*444); min-height: calc(var(--u)*70.41); margin: calc(var(--u)*20) 0 0; gap: 0; }
+  .ll-avatar { width: calc(var(--u)*54.777); height: calc(var(--u)*54.777); }
+  .ll-avatar-initial { font-size: calc(var(--u)*17.4); }
+  .ll-name-box { flex: 1 1 0; display: flex; flex-direction: column; justify-content: center; min-height: calc(var(--u)*54.777); margin-left: calc(var(--u)*19.563); margin-right: calc(var(--u)*16); }
   .ll-name { font-size: calc(var(--u)*14.77); line-height: calc(var(--u)*23.476); }
-  .ll-role { font-size: calc(var(--u)*14.281); line-height: calc(var(--u)*23.476); }
-  .ll-logo { position: absolute; margin: 0; left: calc(var(--lx) * var(--u)); top: calc(var(--ly) * var(--u)); width: calc(var(--lw) * var(--u)); height: calc(var(--lh) * var(--u)); }
-  .ll-sep { display: block; position: absolute; top: 0; left: calc(var(--sx) * var(--u)); width: calc(var(--u)*0.978); height: calc(var(--u)*54.777); background: #b3bcc2; }
+  .ll-role { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: calc(var(--u)*14.281); line-height: calc(var(--u)*23.476); }
+  /* The logo ends at 407 like the quote, with the divider 24.45 before it; square marks are 63.58 tall, wordmarks 29.74 (at most 163.35 wide). */
+  .ll-brand { height: calc(var(--u)*54.777); margin: 0 calc(var(--u)*37) 0 0; }
+  .ll-sep { display: block; flex: none; width: calc(var(--u)*0.978); height: calc(var(--u)*54.777); margin-right: calc(var(--u)*23.47); background: #b3bcc2; }
+  .ll .ll-logo { max-width: calc(var(--u)*163.353); }
+  .ll-logo-sq { height: calc(var(--u)*63.58); }
+  .ll-logo-wide { height: calc(var(--u)*29.735); }
   .ll-controls { position: absolute; left: 0; top: 0; width: calc(var(--u)*1252); height: 0; margin: 0; display: block; }
   .ll-dots { position: absolute; left: calc(var(--u)*2.934); top: calc(var(--u)*762.57); gap: calc(var(--u)*5.869); }
   .ll-dots i { width: calc(var(--u)*7.825); height: calc(var(--u)*7.825); }
