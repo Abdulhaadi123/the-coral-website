@@ -8,6 +8,12 @@ import { X, ChevronDown } from 'lucide-react';
 
 interface HeaderProps {
   dark?: boolean;
+  /**
+   * Stay at the top of the screen while scrolling (default). Pages whose text starts under the
+   * hamburger (the local landing pages, 152px in from the edge) turn it off so the icon never
+   * covers a heading.
+   */
+  sticky?: boolean;
 }
 
 /*
@@ -30,7 +36,7 @@ const solutionLinks = [
   { label: 'SEO & Search Visibility', href: '/seo-search-visibility' },
 ];
 
-export const Header: React.FC<HeaderProps> = ({ dark = false }) => {
+export const Header: React.FC<HeaderProps> = ({ dark = false, sticky = true }) => {
   const [open, setOpen] = useState(false);
   const [solutionsOpen, setSolutionsOpen] = useState(false);
   const [overDark, setOverDark] = useState(false);
@@ -141,7 +147,9 @@ export const Header: React.FC<HeaderProps> = ({ dark = false }) => {
       {/* ── Top Header Bar ── */}
       <header
         ref={headerRef}
-        className="w-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-[13.1%] pt-8 pb-4 flex items-center justify-between sticky top-0 z-30"
+        className={`w-full max-w-[1600px] mx-auto px-5 sm:px-8 lg:px-[13.1%] pt-8 pb-4 flex items-center justify-between z-30 ${
+          sticky ? 'sticky top-0' : 'relative'
+        }`}
       >
 
         {/* Hamburger */}

@@ -73,6 +73,20 @@ export const SEO_ROUTES: { path: string; label: string; title: string; descripti
       'On-page, off-page, and technical SEO plus local and AI/GEO search visibility — built to help the right customers find, trust, and choose you.',
   },
   {
+    path: '/web-development-company-lahore',
+    label: 'Web Development Company in Lahore',
+    title: 'Web Development Company in Lahore | The Coral Room',
+    description:
+      'The Coral Room is a web development company in Lahore building fast, responsive websites, ecommerce stores, WordPress and Shopify sites and custom CMS.',
+  },
+  {
+    path: '/digital-marketing-agency-lahore',
+    label: 'Digital Marketing Agency in Lahore',
+    title: 'Digital Marketing Agency in Lahore | The Coral Room',
+    description:
+      'The Coral Room is a digital marketing agency in Lahore running paid ads, social content, email, automation and lead pipelines, with every campaign measured.',
+  },
+  {
     path: '/fourth-dimension-framework',
     label: 'Fourth Dimension™ Framework',
     title: 'The Fourth Dimension™ Framework',
