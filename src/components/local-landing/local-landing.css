@@ -101,11 +101,18 @@
 @media (min-width: 640px) { .ll-process-title { font-size: 36px; } }
 .ll-process-text { margin-top: 18px; font-size: 17px; line-height: 1.65; }
 .ll-process-text strong { font-weight: 600; }
-.ll-steps { position: relative; margin-top: 40px; padding-left: 34px; }
-.ll-steps::before { content: ''; position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2.934px; background: rgba(255, 255, 255, 0.15); }
+.ll-steps-wrap { position: relative; margin-top: 40px; }
+.ll-steps { position: relative; padding-left: 34px; }
+.ll-rail { position: absolute; left: 6px; top: 6px; bottom: 6px; width: 2.934px; background: rgba(255, 255, 255, 0.15); }
+/* Same look as the homepage's How It Works rail: a lime line that fills down as the page scrolls. */
+.ll-rail-fill { position: absolute; left: 0; top: 0; width: 100%; height: 0; border-radius: 9999px; background: #a7f176; box-shadow: 0 0 14px #a7f176; pointer-events: none; }
 .ll-step { position: relative; padding-bottom: 36px; }
 .ll-step:last-child { padding-bottom: 0; }
-.ll-dot { position: absolute; left: -34px; top: 4px; width: 14.672px; height: 14.672px; border-radius: 50%; background: #f0ffe5; }
+.ll-dot { position: absolute; left: -34px; top: 4px; width: 14.672px; height: 14.672px; border-radius: 50%; background: #f0ffe5; transition: background-color 0.3s, box-shadow 0.3s; }
+/* Set by ProcessRail while scrolling (same colours as the homepage dots). Without JavaScript the dots keep the design colour above. */
+.ll-dot-off { background: rgba(255, 255, 255, 0.45); box-shadow: inset 0 0 0 2px #fff; }
+.ll-dot-on { background: #a7f176; box-shadow: inset 0 0 0 2px #fff, 0 0 10px #a7f176; }
+@media (prefers-reduced-motion: reduce) { .ll-dot { transition: none; } }
 .ll-step-no { font-size: 11.836px; line-height: 16.433px; letter-spacing: 0.7825px; text-transform: uppercase; font-weight: 500; }
 .ll-step-icon { display: block; margin-top: 12px; height: 49px; width: auto; }
 .ll-step-title { margin-top: 12px; font-size: 26px; line-height: 1.3; font-weight: 500; }
@@ -156,13 +163,17 @@
 .ll-sep { display: none; }
 .ll-controls { display: none; }
 .ll-dots { display: flex; gap: 5.869px; }
-.ll-dots i { display: block; width: 7.825px; height: 7.825px; border-radius: 50%; background: rgba(34, 34, 34, 0.4); }
+.ll-dots i { display: block; width: 7.825px; height: 7.825px; border-radius: 50%; background: rgba(34, 34, 34, 0.4); transition: background-color 0.3s; }
 .ll-dots i.is-on { background: #222; }
 .ll-arrows { display: flex; gap: 16px; }
 .ll-arrows button {
   width: 46.952px; height: 46.952px; border-radius: 50%; border: 0.978px solid #1e2c45; background: transparent;
-  display: grid; place-items: center; cursor: pointer; padding: 0;
+  display: grid; place-items: center; cursor: pointer; padding: 0; transition: background-color 0.3s, transform 0.15s;
 }
+/* Same hover and press feedback as the homepage testimonial arrows (dark fill, white arrow, small press). */
+.ll-arrows button:not(:disabled):hover { background: #111827; }
+.ll-arrows button:not(:disabled):hover img { filter: invert(1); }
+.ll-arrows button:not(:disabled):active { transform: scale(0.95); }
 .ll-arrows img { width: 23.476px; height: 23.476px; }
 .ll-badges { margin-top: 36px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 18px; font-size: 14.281px; line-height: 23.476px; color: #000; }
 .ll-badges-label { flex-basis: 100%; text-align: center; }
@@ -226,8 +237,9 @@
   .ll-process-title { position: absolute; left: calc(var(--u)*173.6); top: calc(var(--u)*213.49); width: calc(var(--u)*348); transform: translateY(-50%); font-size: calc(var(--u)*40); line-height: calc(var(--u)*48); }
   .ll-process-text { position: absolute; left: calc(var(--u)*174); top: calc(var(--pp) * var(--u)); width: calc(var(--u)*478); margin: 0; font-size: calc(var(--u)*20.8); line-height: calc(var(--u)*31.2); text-align: justify; }
   .ll-process-note { position: absolute; left: calc(var(--u)*173); top: calc(var(--u)*1300); width: calc(var(--u)*483.7); margin: 0; font-size: calc(var(--u)*20.8); line-height: calc(var(--u)*31.2); text-align: justify; }
+  .ll-steps-wrap { position: static; margin: 0; }
   .ll-steps { position: static; margin: 0; padding: 0; }
-  .ll-steps::before { left: calc(var(--u)*780); top: calc(var(--u)*156.51); bottom: auto; width: calc(var(--u)*2.934); height: calc(var(--u)*1489); }
+  .ll-rail { left: calc(var(--u)*780); top: calc(var(--u)*156.51); bottom: auto; width: calc(var(--u)*2.934); height: calc(var(--u)*1489); }
   .ll-step { position: absolute; left: calc(var(--u)*845.1); width: calc(var(--u)*563.4); padding: 0; height: calc(var(--sh2) * var(--u)); top: calc(var(--sy) * var(--u)); }
   .ll-dot { left: calc(var(--u)*-69.94); top: calc(var(--u)*16.46); width: calc(var(--u)*14.672); height: calc(var(--u)*14.672); }
   .ll-step-no { position: absolute; left: 0; top: calc(var(--u)*15.65); font-size: calc(var(--u)*11.836); line-height: calc(var(--u)*16.433); letter-spacing: calc(var(--u)*0.7825); white-space: nowrap; }

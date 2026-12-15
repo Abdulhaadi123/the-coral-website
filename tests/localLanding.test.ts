@@ -33,10 +33,10 @@ test('every image the landing pages use exists in public/', () => {
   ];
   const names = new Set<string>();
   for (const file of files) {
-    for (const [, name] of read(file).matchAll(/['"]([a-z0-9-]+\.(?:svg|webp))['"]/g)) names.add(name);
+    for (const [, name] of Array.from(read(file).matchAll(/['"]([a-z0-9-]+\.(?:svg|webp))['"]/g))) names.add(name);
   }
   assert.ok(names.size > 25, 'expected to find the image names');
-  for (const name of names) {
+  for (const name of Array.from(names)) {
     assert.ok(existsSync(join(root, 'public/images/local-landing', name)), `public/images/local-landing/${name} is missing`);
   }
 });
@@ -44,7 +44,7 @@ test('every image the landing pages use exists in public/', () => {
 test('internal links on the landing pages point at real routes or journal posts', () => {
   const known = new Set(['/book-a-call', '/portfolio', '/design', '/development', '/paid-advertising', '/fourth-dimension-framework']);
   for (const file of ['src/app/web-development-company-lahore/page.tsx', 'src/app/digital-marketing-agency-lahore/page.tsx', 'src/components/local-landing/sections.tsx']) {
-    for (const [, href] of read(file).matchAll(/href[=:]\s*["']\/([^"']*)["']/g)) {
+    for (const [, href] of Array.from(read(file).matchAll(/href[=:]\s*["']\/([^"']*)["']/g))) {
       const path = `/${href}`;
       assert.ok(known.has(path) || /^\/journal\/[a-z0-9-]+$/.test(path), `${file}: unexpected link ${path}`);
     }

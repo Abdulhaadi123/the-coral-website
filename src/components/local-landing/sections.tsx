@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Header from '@/components/Header';
 import FooterSection from '@/components/FooterSection';
 import { FourthDimensionArt } from './FourthDimensionArt';
+import { ProcessRail } from './ProcessRail';
 import { ArrowCircle, Rich, img, vars, type Part } from './ui';
 import './local-landing.css';
 
@@ -229,29 +230,32 @@ export function Process({
         <p className="ll-process-text" style={vars({ '--pp': textTop })}>
           {text}
         </p>
-        <ol className="ll-steps">
-          {steps.map((step, i) => (
-            <li
-              key={step.title}
-              className="ll-step"
-              style={vars({
-                '--sy': step.top,
-                '--sh2': step.height,
-                '--ix': step.icon.x,
-                '--iy': step.icon.y,
-                '--iw': step.icon.w,
-                '--ih': step.icon.h,
-              })}
-            >
-              <span className="ll-dot" aria-hidden="true" />
-              <p className="ll-step-no">Step {i + 1}</p>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="ll-step-icon" src={img(step.icon.src)} alt="" />
-              <h3 className="ll-step-title">{step.title}</h3>
-              <p className="ll-step-text">{step.text}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="ll-steps-wrap">
+          <ProcessRail />
+          <ol className="ll-steps">
+            {steps.map((step, i) => (
+              <li
+                key={step.title}
+                className="ll-step"
+                style={vars({
+                  '--sy': step.top,
+                  '--sh2': step.height,
+                  '--ix': step.icon.x,
+                  '--iy': step.icon.y,
+                  '--iw': step.icon.w,
+                  '--ih': step.icon.h,
+                })}
+              >
+                <span className="ll-dot" aria-hidden="true" />
+                <p className="ll-step-no">Step {i + 1}</p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="ll-step-icon" src={img(step.icon.src)} alt="" />
+                <h3 className="ll-step-title">{step.title}</h3>
+                <p className="ll-step-text">{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
         <p className="ll-process-note">
           <Rich parts={note} />
         </p>
