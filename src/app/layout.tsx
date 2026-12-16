@@ -3,6 +3,7 @@ import { Bricolage_Grotesque } from 'next/font/google';
 import { SocialLinksProvider } from '@/components/FooterSocialLinks';
 import { getSocialLinks } from '@/lib/publicData';
 import { GTM_ID, META_PIXEL_ID } from '@/lib/tracking';
+import { SITE_URL } from '@/lib/site';
 import TrackingTags from '@/components/TrackingTags';
 import './globals.css';
 
@@ -13,6 +14,7 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'The Coral Room — Digital experiences built to be seen, trusted, and chosen',
   description: 'We help ambitious brands turn scattered clicks into customers through sharper identity, smarter websites, and performance-led marketing.',
   verification: {

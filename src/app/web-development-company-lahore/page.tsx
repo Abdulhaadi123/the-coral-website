@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getPageSeo } from '@/lib/seo';
+import { buildPageMetadata } from '@/lib/seo';
 import { serializeJsonLd } from '@/lib/jsonLd';
 import {
   Chips,
@@ -19,8 +19,7 @@ import { plainText } from '@/components/local-landing/ui';
 const PATH = '/web-development-company-lahore';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const seo = await getPageSeo(PATH);
-  return { title: seo.title, description: seo.description };
+  return buildPageMetadata('/web-development-company-lahore');
 }
 
 const FAQ: FaqItem[] = [

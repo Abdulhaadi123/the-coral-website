@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import { getPageSeo } from '@/lib/seo';
+import { buildPageMetadata } from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const seo = await getPageSeo('/seo-search-visibility');
-  return { title: seo.title, description: seo.description };
+  return buildPageMetadata('/seo-search-visibility');
 }
 
 export default function SeoSearchVisibilityLayout({ children }: { children: React.ReactNode }) {

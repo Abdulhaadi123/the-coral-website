@@ -1,6 +1,8 @@
+import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/db';
 import { CACHE_TAGS, PUBLIC_DATA_REVALIDATE_SECONDS } from '@/lib/publicData';
+import { SITE_URL } from '@/lib/site';
 
 export interface PageSeoData {
   title: string;
@@ -150,4 +152,30 @@ export async function getPageSeo(path: string): Promise<PageSeoData> {
   }
   const fallback = SEO_ROUTES.find((r) => r.path === path);
   return fallback ? { title: fallback.title, description: fallback.description } : DEFAULT_SEO;
+}
+
+/** Canonical www URL for a given route path (e.g. "/" -> "https://www.thecoralroom.co/"). */
+export function canonicalUrl(path: string): string {
+  const clean = path === '/' ? '/' : `/${path.replace(/^\/+|\/+$/g, '')}`;
+  return `${SITE_URL}${clean}`;
+}
+
+/** Builds Next.js Metadata with canonical URL and matching og:url on www.thecoralroom.co. */
+export async function buildPageMetadata(
+  path: string,
+  formatTitle?: (seoTitle: string) => string
+): Promise<Metadata> {
+  const seo = await getPageSeo(path);
+  const title = formatTitle ? formatTitle(seo.title) : seo.title;
+  const url = canonicalUrl(path);
+  return {
+    title,
+    description: seo.description,
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description: seo.description,
+      url,
+    },
+  };
 }

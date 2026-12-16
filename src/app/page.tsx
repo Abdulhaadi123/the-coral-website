@@ -14,12 +14,11 @@ import WhyChooseUsSection from '@/components/WhyChooseUsSection';
 import FooterSection from '@/components/FooterSection';
 import { BUSINESS_SCHEMA } from '@/lib/business';
 import { serializeJsonLd } from '@/lib/jsonLd';
-import { getPageSeo } from '@/lib/seo';
+import { buildPageMetadata } from '@/lib/seo';
 import { getPartners, getTestimonials, getHomepageVideoUrl, getHomepageVideoPoster } from '@/lib/publicData';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const seo = await getPageSeo('/');
-  return { title: seo.title, description: seo.description };
+  return buildPageMetadata('/');
 }
 
 export default async function Home() {

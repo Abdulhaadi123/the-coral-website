@@ -8,7 +8,7 @@ import TeamSection from '@/components/TeamSection';
 import FeaturedWorkSection from '@/components/FeaturedWorkSection';
 import OfficeLocationsSection from '@/components/OfficeLocationsSection';
 import { FadeIn } from '@/components/Animated';
-import { getPageSeo } from '@/lib/seo';
+import { buildPageMetadata } from '@/lib/seo';
 import { getTeamMembers } from '@/lib/publicData';
 
 // Team changes should show up right away (an admin just added/reordered someone),
@@ -16,8 +16,7 @@ import { getTeamMembers } from '@/lib/publicData';
 export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const seo = await getPageSeo('/about');
-  return { title: seo.title, description: seo.description };
+  return buildPageMetadata('/about');
 }
 
 export default async function AboutPage() {

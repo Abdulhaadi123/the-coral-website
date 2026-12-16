@@ -80,6 +80,14 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // Canonical host: permanent 301 from apex (thecoralroom.co) to www (www.thecoralroom.co),
+      // keeping the path and query string intact.
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'thecoralroom.co' }],
+        destination: 'https://www.thecoralroom.co/:path*',
+        statusCode: 301,
+      },
       {
         source: '/journal/how-to-choose-a-web-development-agency',
         destination: '/journal/how-to-choose-a-digital-marketing-agency',

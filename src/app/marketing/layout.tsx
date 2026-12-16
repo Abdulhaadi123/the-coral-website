@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
-import { getPageSeo } from '@/lib/seo';
+import { buildPageMetadata } from '@/lib/seo';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const seo = await getPageSeo('/marketing');
-  return { title: seo.title, description: seo.description };
+  return buildPageMetadata('/marketing');
 }
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {

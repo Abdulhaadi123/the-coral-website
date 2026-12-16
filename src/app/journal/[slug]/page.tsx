@@ -32,6 +32,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     openGraph: {
       title: post.metaTitle || post.title,
       description,
+      url: `${SITE_URL}/journal/${post.slug}`,
       images: post.image ? [{ url: assetUrl(post.image) }] : undefined,
     },
   };
