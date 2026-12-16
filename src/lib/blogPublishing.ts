@@ -1,7 +1,8 @@
 import { createHmac, timingSafeEqual } from 'crypto';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import type { Prisma } from '@prisma/client';
 import prisma from '@/lib/db';
+import { CACHE_TAGS } from '@/lib/publicData';
 import { pingSearchConsoleSitemap } from '@/lib/searchConsole';
 
 /*
@@ -71,6 +72,7 @@ export async function publishDueScheduledPosts(): Promise<PublishedPost[]> {
  * handled — calling it from a timer throws — so this must run inside an API route.
  */
 export async function revalidateBlog(slugs: string[]): Promise<void> {
+  revalidateTag(CACHE_TAGS.blog);
   revalidatePath('/journal');
   revalidatePath('/blog');
   revalidatePath('/');

@@ -17,6 +17,8 @@ import { serializeJsonLd } from '@/lib/jsonLd';
 import { buildPageMetadata } from '@/lib/seo';
 import { getPartners, getTestimonials, getHomepageVideoUrl, getHomepageVideoPoster } from '@/lib/publicData';
 
+export const revalidate = 60;
+
 export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata('/');
 }

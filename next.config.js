@@ -88,6 +88,18 @@ const nextConfig = {
         destination: 'https://www.thecoralroom.co/:path*',
         statusCode: 301,
       },
+      // /journal is the canonical blog path; permanently redirect /blog aliases so search
+      // crawlers never see duplicate titles, descriptions, or content.
+      {
+        source: '/blog',
+        destination: '/journal',
+        statusCode: 301,
+      },
+      {
+        source: '/blog/:slug',
+        destination: '/journal/:slug',
+        statusCode: 301,
+      },
       {
         source: '/journal/how-to-choose-a-web-development-agency',
         destination: '/journal/how-to-choose-a-digital-marketing-agency',
@@ -126,6 +138,10 @@ const nextConfig = {
     ];
   },
   images: {
+    // Cap generated responsive widths at 1920px (the widest layout container is 1600px).
+    // Without this, Next.js defaults to 3840px in <img src> for sizes="100vw", which stalls
+    // the server-side image optimizer and causes crawler timeouts.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     // `next dev` only: the browser loads images straight from the CDN instead
     // of through the local resizer. The CDN serves portfolio images only to our
     // own pages (deploy/cloudfront-portfolio-image-guard.js), and the resizer

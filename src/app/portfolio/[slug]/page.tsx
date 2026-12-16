@@ -8,7 +8,7 @@ import { projects as staticProjects } from '../data';
 import prisma from '@/lib/db';
 import { assetUrl } from '@/lib/assets';
 import { shouldHidePakistanOnly } from '@/lib/geo';
-import { SITE_URL } from '@/lib/site';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -46,6 +46,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   }.`;
 
   const canonical = `${SITE_URL}/portfolio/${project.slug}`;
+  const images = project.image ? [{ url: assetUrl(project.image) }] : undefined;
 
   return {
     title: `${project.title} | The Coral Room Portfolio`,
@@ -55,7 +56,15 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       title: project.title,
       description,
       url: canonical,
-      images: project.image ? [{ url: assetUrl(project.image) }] : undefined,
+      type: 'website',
+      siteName: SITE_NAME,
+      images,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: project.title,
+      description,
+      images: project.image ? [assetUrl(project.image)] : undefined,
     },
   };
 }

@@ -13,7 +13,7 @@ import { renderArticleHtml } from '@/lib/blogHtml';
 import { pageSchema } from '@/lib/blogSchema';
 import { serializeJsonLd } from '@/lib/jsonLd';
 import { articleTitle } from '@/lib/searchTitle';
-import { SITE_URL } from '@/lib/site';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
 import ShareButtons from './ShareButtons';
 
 export const revalidate = 60;
@@ -24,16 +24,28 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
   // A post's own search title and description win; otherwise they come from the post itself.
   const description = post.metaDescription || post.description;
+  const ogTitle = post.metaTitle || post.title;
+  const images = post.image ? [{ url: assetUrl(post.image) }] : undefined;
   return {
     title: articleTitle(post),
     description,
     // One official address per article, however it was reached (/blog/…, with or without www).
     alternates: { canonical: `${SITE_URL}/journal/${post.slug}` },
     openGraph: {
-      title: post.metaTitle || post.title,
+      title: ogTitle,
       description,
       url: `${SITE_URL}/journal/${post.slug}`,
-      images: post.image ? [{ url: assetUrl(post.image) }] : undefined,
+      type: 'article',
+      siteName: SITE_NAME,
+      publishedTime: post.publishedAt,
+      modifiedTime: post.updatedAt,
+      images,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: ogTitle,
+      description,
+      images: post.image ? [assetUrl(post.image)] : undefined,
     },
   };
 }

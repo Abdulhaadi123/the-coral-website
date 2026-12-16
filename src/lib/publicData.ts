@@ -26,6 +26,7 @@ export const CACHE_TAGS = {
   pageSeo: 'public-page-seo',
   homepageVideo: 'public-homepage-video',
   team: 'public-team',
+  blog: 'public-blog',
 } as const;
 
 /** Setting.key for the admin-replaceable homepage banner video (src/app/api/admin/homepage-video). */

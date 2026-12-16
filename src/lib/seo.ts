@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/db';
 import { CACHE_TAGS, PUBLIC_DATA_REVALIDATE_SECONDS } from '@/lib/publicData';
-import { SITE_URL } from '@/lib/site';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
 
 export interface PageSeoData {
   title: string;
@@ -176,6 +176,13 @@ export async function buildPageMetadata(
       title,
       description: seo.description,
       url,
+      type: 'website',
+      siteName: SITE_NAME,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description: seo.description,
     },
   };
 }
