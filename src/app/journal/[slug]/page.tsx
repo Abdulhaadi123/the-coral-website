@@ -8,7 +8,7 @@ import Header from '@/components/Header';
 import FooterSection from '@/components/FooterSection';
 import { FadeIn } from '@/components/Animated';
 import { assetUrl, publicArticleImage } from '@/lib/assets';
-import { getPublishedBlogPostBySlug, getRelatedBlogPosts } from '@/lib/blog';
+import { getPublishedBlogPostBySlug, getPublishedBlogSlugs, getRelatedBlogPosts } from '@/lib/blog';
 import { renderArticleHtml } from '@/lib/blogHtml';
 import { pageSchema } from '@/lib/blogSchema';
 import { serializeJsonLd } from '@/lib/jsonLd';
@@ -17,6 +17,12 @@ import { SITE_NAME, SITE_URL } from '@/lib/site';
 import ShareButtons from './ShareButtons';
 
 export const revalidate = 60;
+
+// Makes the article route cacheable (ISR) instead of fully dynamic. Posts published later are
+// still rendered on their first visit (dynamicParams stays on) and then cached too.
+export async function generateStaticParams() {
+  return (await getPublishedBlogSlugs()).map((slug) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const post = await getPublishedBlogPostBySlug(params.slug);

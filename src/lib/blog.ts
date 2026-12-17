@@ -162,3 +162,24 @@ export async function getRelatedBlogPosts(currentSlug: string, limit = 3): Promi
     return [];
   }
 }
+
+/**
+ * Slugs of the published posts, for the article route's generateStaticParams. Without it Next
+ * treats /journal/[slug] as fully dynamic (no-store, rendered and queried on every request);
+ * with it each article is built once and served from the page cache like every other page.
+ * Never throws: if the database is unreachable at build time the posts are cached on first visit.
+ */
+export async function getPublishedBlogSlugs(limit = 200): Promise<string[]> {
+  try {
+    const rows = await prisma.blogPost.findMany({
+      where: visibleNowWhere(),
+      select: { slug: true },
+      orderBy: [{ order: 'asc' }, { publishedAt: 'desc' }],
+      take: limit,
+    });
+    return rows.map((r) => r.slug);
+  } catch (err) {
+    console.error('Error in getPublishedBlogSlugs:', err);
+    return [];
+  }
+}
