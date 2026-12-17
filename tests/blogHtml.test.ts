@@ -9,6 +9,7 @@ import {
   withoutEmbeddedImages,
 } from '@/lib/blogHtml';
 import { isSiteImageUrl } from '@/lib/siteImage';
+import { publicArticleImage } from '@/lib/assets';
 
 const OWN = 'https://cdn.coral.test/web/coral-room/journal/post-picture-1-ab12.webp';
 
@@ -115,4 +116,17 @@ test('renderArticleHtml serves pictures through the given address mapper and wra
   assert.ok(shown.includes('src="https://proxy.test?u=a&amp;b/coral-room/journal/post-picture-1-ab12.webp"'), shown);
   assert.ok(shown.includes('alt="Chart &amp; table"'));
   assert.equal(renderArticleHtml('<p>no pictures</p>'), '<p>no pictures</p>');
+});
+
+test('publicArticleImage routes protected portfolio images through /_next/image and keeps journal images direct', () => {
+  assert.equal(publicArticleImage(OWN), OWN);
+  const portfolioCdn = 'https://cdn.coral.test/web/images/portfolio/Rectangle%20504%20(12).webp';
+  assert.equal(
+    publicArticleImage(portfolioCdn),
+    `/_next/image?url=${encodeURIComponent(portfolioCdn)}&w=1200&q=75`
+  );
+  assert.equal(
+    publicArticleImage('/images/featured/elovira.webp'),
+    '/_next/image?url=%2Fimages%2Ffeatured%2Felovira.webp&w=1200&q=75'
+  );
 });

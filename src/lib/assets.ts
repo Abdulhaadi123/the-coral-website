@@ -69,6 +69,22 @@ export function viaCdn(url: string): string {
   return url.startsWith(`${ASSET_BASE_URL}/`) ? CDN_BASE_URL + url.slice(ASSET_BASE_URL.length) : url;
 }
 
+const PROTECTED_IMAGE_PATH = /(?:^|\/)(?:coral-room\/portfolio|images\/(?:portfolio|featured))\//i;
+
+/**
+ * Image URL mapper for public journal article HTML. Protected portfolio/featured
+ * images on CloudFront reject crawler/no-Referer requests with 403, so route them
+ * through Next's same-origin /_next/image endpoint (which serves browsers and
+ * allowed audit crawlers while keeping outsider hotlink protection intact).
+ */
+export function publicArticleImage(src: string): string {
+  const mapped = viaCdn(src);
+  if (PROTECTED_IMAGE_PATH.test(mapped)) {
+    return `/_next/image?url=${encodeURIComponent(mapped)}&w=1200&q=75`;
+  }
+  return mapped;
+}
+
 /**
  * Percent-encode each path segment so keys containing spaces or parentheses
  * ("Rectangle 504 (16).webp") resolve correctly as S3 object keys.

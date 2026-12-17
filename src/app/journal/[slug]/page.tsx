@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react';
 import Header from '@/components/Header';
 import FooterSection from '@/components/FooterSection';
 import { FadeIn } from '@/components/Animated';
-import { assetUrl, viaCdn } from '@/lib/assets';
+import { assetUrl, publicArticleImage } from '@/lib/assets';
 import { getPublishedBlogPostBySlug, getRelatedBlogPosts } from '@/lib/blog';
 import { renderArticleHtml } from '@/lib/blogHtml';
 import { pageSchema } from '@/lib/blogSchema';
@@ -132,7 +132,7 @@ export default async function BlogDetailPage({ params }: { params: { slug: strin
           <div className="lg:col-span-8">
             <div
               className="journal-prose"
-              dangerouslySetInnerHTML={{ __html: renderArticleHtml(post.contentHtml, viaCdn) }}
+              dangerouslySetInnerHTML={{ __html: renderArticleHtml(post.contentHtml, publicArticleImage) }}
             />
           </div>
 
