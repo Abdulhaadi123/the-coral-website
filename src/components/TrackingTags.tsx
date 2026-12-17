@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { GA_MEASUREMENT_ID, GTM_ID, META_PIXEL_ID } from '@/lib/tracking';
+import { trackGaEvent } from '@/lib/analytics';
 
 /** If the visitor does nothing, the tags still start this long after the page has loaded. */
 const FALLBACK_MS = 5000;
@@ -46,8 +47,27 @@ export default function TrackingTags() {
     if (document.readyState === 'complete') arm();
     else window.addEventListener('load', arm, { once: true });
 
-    return cleanup;
-  }, []);
+    const onClick = (event: MouseEvent) => {
+      if (isSignInScreen) return;
+      const target = event.target instanceof Element ? event.target.closest('a') : null;
+      if (!target) return;
+      const href = target.getAttribute('href') || '';
+      const pagePath = window.location.pathname;
+      if (href === '/book-a-call' || href.endsWith('/book-a-call')) {
+        trackGaEvent('book_a_call_click', { page_path: pagePath, link_url: href });
+      } else if (href.includes('wa.me/')) {
+        trackGaEvent('whatsapp_click', { page_path: pagePath, link_url: href });
+      } else if (href.startsWith('tel:')) {
+        trackGaEvent('phone_click', { page_path: pagePath, phone_number: href.slice(4) });
+      }
+    };
+    document.addEventListener('click', onClick, { passive: true });
+
+    return () => {
+      cleanup();
+      document.removeEventListener('click', onClick);
+    };
+  }, [isSignInScreen]);
 
   if (!enabled || isSignInScreen) return null;
 

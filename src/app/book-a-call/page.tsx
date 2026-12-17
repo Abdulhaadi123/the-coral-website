@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 import { ArrowUpRight, Loader2 } from 'lucide-react';
 import { FadeIn, StaggerContainer, StaggerItem } from '@/components/Animated';
 import { IconLayersStep } from '@/components/icons/Icons';
+import { trackGaEvent } from '@/lib/analytics';
 
 const EMPTY_FORM = {
   firstName: '',
@@ -50,6 +51,7 @@ export default function BookACallPage() {
 
       setForm(EMPTY_FORM);
       setSubmitted(true);
+      trackGaEvent('book_a_call_submit', { page_path: '/book-a-call' });
     } catch {
       setError('Network error. Please check your connection and try again.');
     } finally {

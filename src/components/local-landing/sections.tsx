@@ -2,10 +2,112 @@ import { Fragment, type ReactNode } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import FooterSection from '@/components/FooterSection';
+import { serializeJsonLd, type JsonLdObject } from '@/lib/jsonLd';
+import { SITE_NAME, SITE_URL } from '@/lib/site';
 import { FourthDimensionArt } from './FourthDimensionArt';
 import { ProcessRail } from './ProcessRail';
-import { ArrowCircle, Rich, img, vars, type Part } from './ui';
+import { ArrowCircle, Rich, img, plainText, vars, type Part } from './ui';
 import './local-landing.css';
+
+export const LAHORE_CONTACT = {
+  phone: '0311 4550300',
+  telHref: 'tel:+923114550300',
+  whatsappHref: 'https://wa.me/923114550300',
+  addressLine: 'The Coral Room, 40-Broadway Commercial, Park View City, Lahore 54000',
+} as const;
+
+function WhatsAppBadgeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="ll-contact-icon">
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.19-.15.31-.29.48-.14.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.26 1.64 2.04 1.13 1 2.08 1.32 2.38 1.46.29.15.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.26.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z" />
+    </svg>
+  );
+}
+
+function PhoneBadgeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="ll-contact-icon">
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+    </svg>
+  );
+}
+
+/** Builds Service + FAQPage + BreadcrumbList JSON-LD for a Lahore service landing page. */
+export function buildLocalLandingSchemas({
+  path,
+  breadcrumbName,
+  serviceName,
+  serviceType,
+  description,
+  faq,
+}: {
+  path: string;
+  breadcrumbName: string;
+  serviceName: string;
+  serviceType: string;
+  description: string;
+  faq: FaqItem[];
+}): JsonLdObject[] {
+  const pageUrl = `${SITE_URL}${path}`;
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Service',
+      name: serviceName,
+      serviceType,
+      url: pageUrl,
+      description,
+      areaServed: [
+        { '@type': 'City', name: 'Lahore' },
+        { '@type': 'Country', name: 'Pakistan' },
+      ],
+      provider: {
+        '@type': 'ProfessionalService',
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+        telephone: '+92-311-4550300',
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: '40-Broadway Commercial, Park View City',
+          addressLocality: 'Lahore',
+          postalCode: '54000',
+          addressCountry: 'PK',
+        },
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faq.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: plainText(item.a) },
+      })),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: breadcrumbName, item: pageUrl },
+      ],
+    },
+  ];
+}
+
+export function LocalLandingSchemas({ schemas }: { schemas: JsonLdObject[] }) {
+  return (
+    <>
+      {schemas.map((schema, i) => (
+        <script
+          key={i}
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
+        />
+      ))}
+    </>
+  );
+}
 
 /** Header and footer are the site's own; the page body lives inside .ll (see local-landing.css). */
 export function LocalLandingShell({ children }: { children: ReactNode }) {
@@ -62,6 +164,21 @@ export function Hero({
             See our work
             <ArrowCircle flat />
           </Link>
+        </div>
+        <div className="ll-hero-contact">
+          <a
+            href={LAHORE_CONTACT.whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ll-contact-pill"
+          >
+            <WhatsAppBadgeIcon />
+            <span>WhatsApp us</span>
+          </a>
+          <a href={LAHORE_CONTACT.telHref} className="ll-contact-link">
+            <PhoneBadgeIcon />
+            <span>{LAHORE_CONTACT.phone}</span>
+          </a>
         </div>
       </div>
     </section>
@@ -362,6 +479,15 @@ export function Cta({ lines, text }: { lines: string[]; text: string }) {
           Book a Discovery Call
           <ArrowCircle />
         </Link>
+        <p className="ll-cta-contact">
+          <span>{LAHORE_CONTACT.addressLine}</span>
+          <span aria-hidden="true"> · </span>
+          <a href={LAHORE_CONTACT.telHref}>{LAHORE_CONTACT.phone}</a>
+          <span aria-hidden="true"> · </span>
+          <a href={LAHORE_CONTACT.whatsappHref} target="_blank" rel="noopener noreferrer">
+            WhatsApp
+          </a>
+        </p>
       </div>
     </section>
   );

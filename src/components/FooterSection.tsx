@@ -105,6 +105,9 @@ export const FooterSection: React.FC = () => {
               <Link href="/development" className="hover:text-white transition-colors">Web development</Link>
               <Link href="/web-development-company-lahore" className="hover:text-white transition-colors">Web development in Lahore</Link>
               <Link href="/digital-marketing-agency-lahore" className="hover:text-white transition-colors">Digital marketing in Lahore</Link>
+              <Link href="/social-media-marketing-lahore" className="hover:text-white transition-colors">Social media marketing in Lahore</Link>
+              <Link href="/branding-agency-lahore" className="hover:text-white transition-colors">Branding in Lahore</Link>
+              <Link href="/packaging-design-lahore" className="hover:text-white transition-colors">Packaging design in Lahore</Link>
               <Link href="/fourth-dimension-framework" className="hover:text-white transition-colors">Our framework</Link>
             </div>
           </div>

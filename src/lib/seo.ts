@@ -89,6 +89,27 @@ export const SEO_ROUTES: { path: string; label: string; title: string; descripti
       'The Coral Room is a digital marketing agency in Lahore running paid ads, social content, email, automation and lead pipelines, with every campaign measured.',
   },
   {
+    path: '/social-media-marketing-lahore',
+    label: 'Social Media Marketing Agency in Lahore',
+    title: 'Social Media Marketing Agency in Lahore | The Coral Room',
+    description:
+      'Social media marketing agency in Lahore for content, Meta ads and paid campaigns with clear reporting. Book a discovery call.',
+  },
+  {
+    path: '/branding-agency-lahore',
+    label: 'Branding Agency in Lahore',
+    title: 'Branding Agency in Lahore | The Coral Room',
+    description:
+      'Branding agency in Lahore for brand strategy, logo and identity design, and guidelines that work across print, packaging and web. Book a discovery call.',
+  },
+  {
+    path: '/packaging-design-lahore',
+    label: 'Packaging Design in Lahore',
+    title: 'Packaging Design in Lahore | The Coral Room',
+    description:
+      'Packaging design in Lahore for food, beverage and retail brands: labels, boxes and print-ready artwork on a clear brand identity. Book a discovery call.',
+  },
+  {
     path: '/fourth-dimension-framework',
     label: 'Fourth Dimension™ Framework',
     title: 'The Fourth Dimension™ Framework',

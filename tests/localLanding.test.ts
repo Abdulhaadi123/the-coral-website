@@ -9,7 +9,15 @@ import type { TestimonialRow } from '../src/lib/publicData';
 const root = join(__dirname, '..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
-const PAGES = ['/web-development-company-lahore', '/digital-marketing-agency-lahore'];
+const PAGES = [
+  '/web-development-company-lahore',
+  '/digital-marketing-agency-lahore',
+  '/social-media-marketing-lahore',
+  '/branding-agency-lahore',
+  '/packaging-design-lahore',
+];
+
+const PAGE_FILES = PAGES.map((p) => `src/app${p}/page.tsx`);
 
 /** The entries of SEO_ROUTES for the two pages (read as text so the test needs no database). */
 function seoEntry(path: string) {
@@ -19,7 +27,7 @@ function seoEntry(path: string) {
   return { label: match[1], title: match[2], description: match[3] };
 }
 
-test('both Lahore pages are registered for SEO, the sitemap and llms.txt', () => {
+test('all five Lahore pages are registered for SEO, the sitemap and llms.txt', () => {
   for (const path of PAGES) {
     const { title, description } = seoEntry(path);
     assert.ok(title.length <= TITLE_LIMIT, `${path}: title is ${title.length} characters`);
@@ -30,8 +38,7 @@ test('both Lahore pages are registered for SEO, the sitemap and llms.txt', () =>
 test('every image the landing pages use exists in public/', () => {
   const files = [
     ...readdirSync(join(root, 'src/components/local-landing')).filter((f) => f.endsWith('.tsx')).map((f) => `src/components/local-landing/${f}`),
-    'src/app/web-development-company-lahore/page.tsx',
-    'src/app/digital-marketing-agency-lahore/page.tsx',
+    ...PAGE_FILES,
   ];
   const names = new Set<string>();
   for (const file of files) {
@@ -43,20 +50,57 @@ test('every image the landing pages use exists in public/', () => {
   }
 });
 
-test('internal links on the landing pages point at real routes or journal posts', () => {
-  const known = new Set(['/book-a-call', '/portfolio', '/design', '/development', '/paid-advertising', '/fourth-dimension-framework']);
-  for (const file of ['src/app/web-development-company-lahore/page.tsx', 'src/app/digital-marketing-agency-lahore/page.tsx', 'src/components/local-landing/sections.tsx']) {
+test('internal links on the landing pages point at real routes, portfolio items, or journal posts', () => {
+  const known = new Set([
+    '/book-a-call',
+    '/portfolio',
+    '/design',
+    '/development',
+    '/marketing',
+    '/paid-advertising',
+    '/fourth-dimension-framework',
+    ...PAGES,
+  ]);
+  for (const file of [...PAGE_FILES, 'src/components/local-landing/sections.tsx']) {
     for (const [, href] of Array.from(read(file).matchAll(/href[=:]\s*["']\/([^"']*)["']/g))) {
       const path = `/${href}`;
-      assert.ok(known.has(path) || /^\/journal\/[a-z0-9-]+$/.test(path), `${file}: unexpected link ${path}`);
+      assert.ok(
+        known.has(path) || /^\/journal\/[a-z0-9-]+$/.test(path) || /^\/portfolio\/[a-z0-9-]+$/.test(path),
+        `${file}: unexpected link ${path}`
+      );
     }
   }
 });
 
 test('the placeholder copy from the design is not published', () => {
-  for (const file of ['src/app/web-development-company-lahore/page.tsx', 'src/app/digital-marketing-agency-lahore/page.tsx']) {
-    assert.ok(!/\(Experience\.+\)/.test(read(file)), `${file} contains the "(Experience........)" placeholder`);
+  for (const file of PAGE_FILES) {
+    const body = read(file);
+    assert.ok(!/\(Experience\.+\)/.test(body), `${file} contains the "(Experience........)" placeholder`);
+    assert.ok(!/\[YOUR EXPERIENCE HERE/i.test(body), `${file} contains the "[YOUR EXPERIENCE HERE]" placeholder`);
   }
+});
+
+test('Lahore pages appear in the footer only — not in the header menu or homepage body', () => {
+  const footer = read('src/components/FooterSection.tsx');
+  const header = read('src/components/Header.tsx');
+  const home = read('src/app/page.tsx');
+  for (const path of PAGES) {
+    assert.ok(footer.includes(path), `${path} missing from FooterSection.tsx`);
+    assert.ok(!header.includes(path), `${path} must not appear in Header.tsx`);
+    assert.ok(!home.includes(path), `${path} must not appear in src/app/page.tsx`);
+  }
+});
+
+test('all Lahore pages carry WhatsApp, phone, Book a Call, and GA4 tracking is wired', () => {
+  const sections = read('src/components/local-landing/sections.tsx');
+  assert.ok(sections.includes('https://wa.me/923114550300'));
+  assert.ok(sections.includes('tel:+923114550300'));
+  assert.ok(sections.includes('0311 4550300'));
+  assert.ok(sections.includes('/book-a-call'));
+  const tags = read('src/components/TrackingTags.tsx');
+  assert.ok(tags.includes('book_a_call_click') && tags.includes('whatsapp_click') && tags.includes('phone_click'));
+  const book = read('src/app/book-a-call/page.tsx');
+  assert.ok(book.includes('book_a_call_submit'));
 });
 
 const row = (over: Partial<TestimonialRow> = {}): TestimonialRow => ({

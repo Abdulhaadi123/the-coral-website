@@ -224,7 +224,15 @@ export default function WebDevelopmentCompanyLahorePage() {
         title="Why choose a Lahore-based web team?"
         strong="You work with a team you can reach directly, based at Park View City, Lahore, with a second office in New Jersey, USA. We are listed as a Webflow Professional Partner."
         body="We keep the codebase clean, the layouts mobile-first and the content easy for your team to control. We also test the key user journeys before launch."
-        closing={['See examples in our ', { href: '/portfolio', text: 'portfolio' }, '.']}
+        closing={[
+          'See examples in our ',
+          { href: '/portfolio', text: 'portfolio' },
+          ', or explore ',
+          { href: '/branding-agency-lahore', text: 'branding in Lahore' },
+          ' and ',
+          { href: '/digital-marketing-agency-lahore', text: 'digital marketing in Lahore' },
+          '.',
+        ]}
       />
 
       <Faq

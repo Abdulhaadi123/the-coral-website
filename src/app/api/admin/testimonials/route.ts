@@ -53,8 +53,11 @@ export async function POST(req: NextRequest) {
 
     revalidateTag(CACHE_TAGS.testimonials);
     revalidatePath('/');
-    // The Lahore marketing page shows the same featured testimonials.
+    // The Lahore pages show the same featured testimonials.
     revalidatePath('/digital-marketing-agency-lahore');
+    revalidatePath('/social-media-marketing-lahore');
+    revalidatePath('/branding-agency-lahore');
+    revalidatePath('/packaging-design-lahore');
 
     return NextResponse.json({ success: true, testimonial }, { status: 201 });
   } catch (error: any) {

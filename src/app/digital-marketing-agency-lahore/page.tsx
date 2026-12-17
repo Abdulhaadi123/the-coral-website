@@ -130,7 +130,11 @@ export default async function DigitalMarketingAgencyLahorePage() {
           {
             label: 'Social and content',
             cover: 'Content plans, campaign creative and copy for ads, social and email.',
-            best: ['Brands that need a steady, clear voice across channels.'],
+            best: [
+              'Brands that need a steady, clear voice across channels. See ',
+              { href: '/social-media-marketing-lahore', text: 'social media marketing in Lahore' },
+              '.',
+            ],
             color: '#70ab5d',
             top: 97.54,
             labelWidth: 305.725,
@@ -157,9 +161,9 @@ export default async function DigitalMarketingAgencyLahorePage() {
         after={[
           [
             'Need a website or brand first? We also offer ',
-            { href: '/design', text: 'design' },
+            { href: '/branding-agency-lahore', text: 'branding in Lahore' },
             ' and ',
-            { href: '/development', text: 'web development' },
+            { href: '/web-development-company-lahore', text: 'web development in Lahore' },
           ],
           'under the same roof.',
         ]}
